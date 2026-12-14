@@ -65,15 +65,15 @@ export const questoesSchema = z.object({
   ),
 });
 
-export function normalizarQuestoes(out: z.infer<typeof questoesSchema>, max: number, alternativasEsperadas: 4 | 5) {
+export function normalizarQuestoes(out: z.infer<typeof questoesSchema>, max: number) {
   const letra = (l: string) => l.trim().replace(/[^A-Za-z]/g, "").charAt(0).toUpperCase();
   return out.questoes
     .map((q) => ({
       ...q,
       correta: letra(q.correta),
-      alternativas: q.alternativas.slice(0, alternativasEsperadas).map((a) => ({ ...a, letra: letra(a.letra) })),
+      alternativas: q.alternativas.slice(0, 5).map((a) => ({ ...a, letra: letra(a.letra) })),
     }))
-    .filter((q) => q.enunciado.trim().length > 0 && q.alternativas.length === alternativasEsperadas && q.alternativas.every((a, i) => a.letra === String.fromCharCode(65 + i)) && q.correta >= "A" && q.correta <= String.fromCharCode(64 + alternativasEsperadas) && q.alternativas.some((a) => a.letra === q.correta))
+    .filter((q) => q.enunciado.trim().length > 0 && q.alternativas.length >= 2 && /^[A-E]$/.test(q.correta) && q.alternativas.some((a) => a.letra === q.correta))
     .slice(0, max);
 }
 

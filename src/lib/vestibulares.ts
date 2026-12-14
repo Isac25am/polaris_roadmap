@@ -33,7 +33,7 @@ export const VESTIBULARES: Record<VestibularKey, VestibularInfo> = {
 
 
     dataProva: "2027-06-06",
-    dataConfirmada: false,
+    dataConfirmada: true,
     banca: "UERJ",
     formatoQuestoes: "mista",
   },
