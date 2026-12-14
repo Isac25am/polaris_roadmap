@@ -87,7 +87,7 @@ function Estudar() {
 
   const questionsQ = useQuery({
     queryKey: ["questions", planItemId],
-    queryFn: () => getQuestions({ data: { planItemId, quantidade: 5 } }),
+    queryFn: () => getQuestions({ data: { planItemId, quantidade: 10 } }),
     enabled: activeTab === "questoes",
     staleTime: Infinity,
   });
@@ -186,7 +186,7 @@ function Estudar() {
           <TabsTrigger value="questoes">
             Questões
             {questionsQ.data && (
-              <span className="ml-1.5 rounded-full bg-deep-blue/15 px-1.5 py-0.5 text-[10px] font-bold text-deep-blue">5</span>
+              <span className="ml-1.5 rounded-full bg-deep-blue/15 px-1.5 py-0.5 text-[10px] font-bold text-deep-blue">10</span>
             )}
           </TabsTrigger>
         </TabsList>
@@ -225,7 +225,7 @@ function Estudar() {
           <div className="rounded-2xl border border-border bg-surface p-6 mt-4">
             <div className="mb-5 pb-4 border-b border-border">
               <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Questões</p>
-              <h3 className="font-bold mt-0.5">5 questões no estilo {item.vestibular}</h3>
+              <h3 className="font-bold mt-0.5">10 questões no estilo {item.vestibular}</h3>
               <p className="text-sm text-muted-foreground">{item.topico} · mistura tópicos relacionados de {item.materia}</p>
             </div>
 
@@ -323,7 +323,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
   return (
     <li className="border-l-4 border-deep-blue/30 pl-4">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Questão {index}</p>
-      <div className="mt-1 whitespace-pre-line text-foreground leading-relaxed">{q.enunciado}</div>
+      <div className="mt-1 text-foreground leading-relaxed"><MD>{q.enunciado}</MD></div>
       <div className="mt-4 space-y-2">
         {alts.map((a) => {
           const isPicked = escolhida === a.letra;
@@ -343,7 +343,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
             >
               <span className="font-bold shrink-0">{a.letra}.</span>
               <span className="flex-1">
-                <span className="block">{a.texto}</span>
+                <div className="block"><MD>{a.texto}</MD></div>
                 {resultado && a.explicacao && (
                   <span className="mt-1 block text-sm text-muted-foreground">
                     <strong>{isCorreta ? "Por que está certa: " : "Por que está errada: "}</strong>
