@@ -36,6 +36,20 @@ function parseAula(text: string): z.infer<typeof aulaSchema> {
   throw new Error("A IA retornou a aula em formato inválido. Tente novamente.");
 }
 
+export const getStudyBlock = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ planItemId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: item, error } = await context.supabase
+      .from("study_blocks")
+      .select("*")
+      .eq("id", data.planItemId)
+      .eq("user_id", context.userId)
+      .single();
+    if (error || !item) throw new Error("Tópico não encontrado.");
+    return item;
+  });
+
 export const getOrGenerateLesson = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
