@@ -11,6 +11,9 @@ import "katex/dist/katex.min.css";
 const MD = (props: { children: string }) => (
   <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{props.children}</ReactMarkdown>
 );
+const MDInline = (props: { children: string }) => (
+  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{props.children}</ReactMarkdown>
+);
 import { getOrGenerateLesson } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
@@ -347,7 +350,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
                 {resultado && a.explicacao && (
                   <span className="mt-1 block text-sm text-muted-foreground">
                     <strong>{isCorreta ? "Por que está certa: " : "Por que está errada: "}</strong>
-                    {a.explicacao}
+                    <MDInline>{a.explicacao}</MDInline>
                   </span>
                 )}
               </span>
@@ -363,7 +366,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
             {resultado.acertou ? "✓ Acertou!" : `✗ A correta é ${resultado.correta}.`}
           </p>
           {q.topico && <p className="mt-1 text-xs text-muted-foreground">Tópico: {q.topico}</p>}
-          {q.explicacao && <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line">{q.explicacao}</p>}
+          {q.explicacao && <div className="mt-2 text-sm text-muted-foreground"><Markdown texto={q.explicacao} /></div>}
         </div>
       )}
     </li>
