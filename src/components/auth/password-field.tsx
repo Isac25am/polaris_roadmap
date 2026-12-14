@@ -50,7 +50,7 @@ export function PasswordField({ id, label, value, onChange, showStrength = false
             ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            {rotulo ? `Estimativa de força: ${rotulo}. ` : ""}Mínimo de {MIN_PASSWORD_LENGTH} caracteres. A verificação final também pode recusar senhas já expostas em vazamentos.
+            {rotulo ? `Força: ${rotulo}. ` : ""}Mínimo de {MIN_PASSWORD_LENGTH} caracteres.
           </p>
         </div>
       )}

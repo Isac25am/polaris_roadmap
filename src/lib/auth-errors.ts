@@ -22,7 +22,7 @@ export function traduzirErroAuth(error: AuthLikeError): string {
     msg.includes("for security purposes")
   )
     return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
-  if (code === "weak_password" || msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked") || msg.includes("exposed") || msg.includes("compromised"))
+  if (code === "weak_password" || msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked"))
     return "Essa senha é fraca ou já apareceu em vazamentos de dados. Escolha outra.";
   if (code === "same_password" || msg.includes("different from the old"))
     return "A nova senha precisa ser diferente da atual.";

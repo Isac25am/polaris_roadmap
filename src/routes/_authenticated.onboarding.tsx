@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
-
-const OPCOES_HORAS = Array.from({ length: 16 }, (_, i) => (i + 2) / 2);
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Configurar perfil — Polaris Roadmap" }] }),
@@ -98,26 +97,14 @@ function Onboarding() {
         </section>
 
         <section>
-          <Label>Quantas horas por dia você consegue estudar?</Label>
-          <p className="text-xs text-muted-foreground mt-1">Escolha uma opção. Você poderá ajustar depois.</p>
-          <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8" role="group" aria-label="Horas de estudo por dia">
-            {OPCOES_HORAS.map((opcao) => (
-              <Button key={opcao} type="button" size="sm" variant={horas === opcao ? "default" : "outline"} aria-pressed={horas === opcao} onClick={() => setHoras(opcao)}>
-                {opcao % 1 === 0 ? `${opcao}h` : `${Math.floor(opcao)}h30`}
-              </Button>
-            ))}
-          </div>
+          <Label>Quantas horas por dia você consegue estudar? <span className="text-deep-blue font-semibold">{horas}h</span></Label>
+          <p className="text-xs text-muted-foreground mt-1">Recomendado: 2 a 4h/dia, com 3 a 4 blocos de 30-60 min.</p>
+          <Slider min={2} max={4} step={0.5} value={[horas]} onValueChange={([v]) => setHoras(v ?? 2)} className="mt-3" />
         </section>
 
         <section>
-          <Label>Quantos dias por semana você consegue estudar?</Label>
-          <div className="mt-3 grid grid-cols-7 gap-2" role="group" aria-label="Dias de estudo por semana">
-            {Array.from({ length: 7 }, (_, i) => i + 1).map((opcao) => (
-              <Button key={opcao} type="button" size="sm" variant={dias === opcao ? "default" : "outline"} aria-pressed={dias === opcao} onClick={() => setDias(opcao)}>
-                {opcao}
-              </Button>
-            ))}
-          </div>
+          <Label>Quantos dias por semana? <span className="text-deep-blue font-semibold">{dias}</span></Label>
+          <Slider min={1} max={7} step={1} value={[dias]} onValueChange={([v]) => setDias(v ?? 5)} className="mt-3" />
         </section>
 
 

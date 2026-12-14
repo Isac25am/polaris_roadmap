@@ -11,9 +11,6 @@ import "katex/dist/katex.min.css";
 const MD = (props: { children: string }) => (
   <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{props.children}</ReactMarkdown>
 );
-const MDInline = (props: { children: string }) => (
-  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{props.children}</ReactMarkdown>
-);
 import { getOrGenerateLesson } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
@@ -90,7 +87,7 @@ function Estudar() {
 
   const questionsQ = useQuery({
     queryKey: ["questions", planItemId],
-      queryFn: () => getQuestions({ data: { planItemId, quantidade: 10 } }),
+    queryFn: () => getQuestions({ data: { planItemId, quantidade: 10 } }),
     enabled: activeTab === "questoes",
     staleTime: Infinity,
   });
@@ -346,7 +343,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
             >
               <span className="font-bold shrink-0">{a.letra}.</span>
               <span className="flex-1">
-                <span className="block"><MDInline>{a.texto}</MDInline></span>
+                <div className="block"><MD>{a.texto}</MD></div>
                 {resultado && a.explicacao && (
                   <span className="mt-1 block text-sm text-muted-foreground">
                     <strong>{isCorreta ? "Por que está certa: " : "Por que está errada: "}</strong>

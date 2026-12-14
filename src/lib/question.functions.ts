@@ -8,7 +8,7 @@ import { guiaDaBanca, normalizarQuestoes, questoesSchema, relatorioSchema } from
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ planItemId: z.string().uuid(), quantidade: z.number().int().min(1).max(10).default(10) }).parse(input),
+    z.object({ planItemId: z.string().uuid(), quantidade: z.number().int().min(1).max(10).default(5) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -20,9 +20,8 @@ export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
     // Reuse if already generated for this plan item
     const { data: existing } = await supabase
       .from("generated_questions").select("*").eq("plan_item_id", item.id).eq("user_id", userId);
-    const questoesExistentes = existing ?? [];
-    if (questoesExistentes.length >= data.quantidade) {
-      return { questoes: questoesExistentes.slice(0, data.quantidade) };
+    if (existing && existing.length >= data.quantidade) {
+      return { questoes: existing.slice(0, data.quantidade) };
     }
 
     // Prática intercalada: mistura o tópico do bloco com tópicos relacionados (mesma matéria) do próprio plano do aluno.
@@ -44,10 +43,7 @@ Tópicos relacionados (mesma matéria): ${relacionados.join("; ")}
 Cerca de 60% das questões devem ser do tópico principal e as demais dos relacionados, em ORDEM MISTURADA (nunca agrupe por tópico). Em "topico" de cada questão escreva exatamente um dos nomes acima.`
       : `Todas as questões são do tópico "${item.topico}". Em "topico" escreva exatamente esse nome.`;
 
-    const totalNecessario = data.quantidade - questoesExistentes.length;
-    const alternativaCount = item.vestibular.startsWith("UERJ") ? 4 : 5;
-    const letrasAlternativas = alternativaCount === 4 ? "A-D" : "A-E";
-    const prompt = `Você é um elaborador de questões inspirado no formato da banca informada. Não afirme que estas questões são oficiais.
+    const prompt = `Você é um elaborador de questões idêntico em estilo à banca informada.
 
 CONTEXTO:
 - Vestibular: ${item.vestibular}
@@ -58,9 +54,9 @@ GUIA DA BANCA:
 ${guiaDaBanca(item.vestibular)}
 
 TAREFA:
-Gere exatamente ${totalNecessario} questões inéditas, no formato e dificuldade da banca.
-- ENEM: exatamente 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
-- UERJ: exatamente 4 alternativas (A-D), múltipla escolha de qualificação, com texto-base e enunciado objetivo. Não crie questões discursivas neste conjunto.
+Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
+- ENEM: 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
+- UERJ: 4 alternativas (A-D), enunciado direto e formal.
 Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
 Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.
 Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunca use HTML nem blocos de código.`;
@@ -69,8 +65,8 @@ Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunc
       prompt,
     });
 
-    const questoes = normalizarQuestoes(experimental_output as z.infer<typeof questoesSchema>, totalNecessario, alternativaCount);
-    if (questoes.length !== totalNecessario) throw new Error(`A IA não retornou ${totalNecessario} questões válidas com ${letrasAlternativas} alternativas. Tente novamente.`);
+    const questoes = normalizarQuestoes(experimental_output as z.infer<typeof questoesSchema>, data.quantidade);
+    if (questoes.length === 0) throw new Error("Não foi possível gerar questões agora. Tente novamente.");
 
     const rows = questoes.map((q) => ({
       user_id: userId,
@@ -88,7 +84,7 @@ Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunc
     const { data: inserted, error: insErr } = await supabase
       .from("generated_questions").insert(rows).select();
     if (insErr) throw new Error(insErr.message);
-    return { questoes: [...questoesExistentes, ...(inserted ?? [])].slice(0, data.quantidade) };
+    return { questoes: inserted ?? [] };
   });
 
 export const submitAttempt = createServerFn({ method: "POST" })
