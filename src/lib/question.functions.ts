@@ -8,7 +8,7 @@ import { guiaDaBanca, normalizarQuestoes, questoesSchema, relatorioSchema } from
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ planItemId: z.string().uuid(), quantidade: z.number().int().min(1).max(10).default(5) }).parse(input),
+    z.object({ planItemId: z.string().uuid(), quantidade: z.number().int().min(1).max(10).default(10) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
