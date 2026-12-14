@@ -6,13 +6,14 @@ import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
+import { prepararMath } from "@/lib/markdown-math";
 
 // Fórmulas em LaTeX ($...$) viram fórmulas de verdade em vez de códigos e sinais soltos.
 const MD = (props: { children: string }) => (
-  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{props.children}</ReactMarkdown>
+  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{prepararMath(props.children)}</ReactMarkdown>
 );
 const MDInline = (props: { children: string }) => (
-  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{props.children}</ReactMarkdown>
+  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{prepararMath(props.children)}</ReactMarkdown>
 );
 import { getOrGenerateLesson, getStudyBlock } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
