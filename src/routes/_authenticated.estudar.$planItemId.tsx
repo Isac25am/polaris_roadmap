@@ -14,7 +14,7 @@ const MD = (props: { children: string }) => (
 const MDInline = (props: { children: string }) => (
   <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{props.children}</ReactMarkdown>
 );
-import { getOrGenerateLesson } from "@/lib/lesson.functions";
+import { getOrGenerateLesson, getStudyBlock } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -79,10 +79,17 @@ export const Route = createFileRoute("/_authenticated/estudar/$planItemId")({
 function Estudar() {
   const { planItemId } = Route.useParams();
   const getLesson = useServerFn(getOrGenerateLesson);
+  const getStudyItem = useServerFn(getStudyBlock);
   const getQuestions = useServerFn(generateQuestionsForPlanItem);
   const [activeTab, setActiveTab] = useState("aula");
 
-  const { data, isLoading, error } = useQuery({
+  // Mostra o tópico assim que o bloco de estudo chega; a aula pesada carrega em paralelo.
+  const itemQ = useQuery({
+    queryKey: ["study-block", planItemId],
+    queryFn: () => getStudyItem({ data: { planItemId } }),
+    staleTime: Infinity,
+  });
+  const lessonQ = useQuery({
     queryKey: ["lesson", planItemId],
     queryFn: () => getLesson({ data: { planItemId } }),
     staleTime: Infinity,
@@ -119,18 +126,19 @@ function Estudar() {
     }
   }
 
-  if (isLoading) return <EstudarSkeleton />;
+  if (itemQ.isLoading) return <EstudarSkeleton />;
 
-  if (error || !data) {
+  if (itemQ.error || !itemQ.data) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-16">
-        <p className="text-destructive">{error instanceof Error ? error.message : "Erro ao carregar aula."}</p>
+        <p className="text-destructive">Não foi possível abrir este tópico. Tente novamente.</p>
         <Link to="/dashboard"><Button variant="link">Voltar</Button></Link>
       </div>
     );
   }
 
-  const { item, session } = data;
+  const item = itemQ.data;
+  const session = lessonQ.data?.session;
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
@@ -202,7 +210,7 @@ function Estudar() {
         <TabsContent value="aula">
           <article className="prose-avanca rounded-2xl border border-border bg-surface p-8 mt-4">
             <AvisoIA />
-            <Markdown texto={session.aula_markdown ?? ""} />
+            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a aula. Atualize a página para tentar novamente.</p> : session?.aula_markdown ? <Markdown texto={session.aula_markdown} /> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua aula…</p></div>}
           </article>
           {!praticaFeita && (
             <div className="mt-4 rounded-2xl border border-border bg-soft-blue p-5 text-center">
@@ -220,7 +228,7 @@ function Estudar() {
               <p className="text-sm text-muted-foreground mt-1">{item.materia} · {item.vestibular}</p>
             </div>
             <AvisoIA />
-            <Markdown texto={session.apostila_markdown ?? ""} />
+            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a apostila. Atualize a página para tentar novamente.</p> : session?.apostila_markdown ? <Markdown texto={session.apostila_markdown} /> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua apostila…</p></div>}
           </article>
         </TabsContent>
 
