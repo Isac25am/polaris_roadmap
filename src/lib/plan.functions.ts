@@ -6,7 +6,7 @@ import { guiaDaBanca } from "./ai-prompts";
 import { getVestibular, proximaVestibularInfo, diasRestantes } from "./vestibulares";
 
 // Revisão espaçada: intervalos crescentes (em dias). Tópicos com muitos erros voltam antes (fator abaixo).
-const REVISION_INTERVALS_DAYS = [1, 3, 7, 14, 30];
+const REVISION_INTERVALS_DAYS = [3, 7, 14, 30, 60];
 
 const itemSchema = z.object({
   diaIndice: z.number().int().min(0),
