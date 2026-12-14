@@ -1,14 +1,15 @@
-// Converte apenas notações conhecidas; não interpreta HTML nem altera código/math existentes.
-export function prepararMath(texto: string): string {
-  const protegido = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\2[^\n]*(?:\n|$)|^ {0,3}(?:`{3,}|~{3,})[^\n]*\n[\s\S]*$|^ {4}[^\n]*(?:\n|$)|(`+)[^`]*?\3|\$\$[\s\S]*?\$\$|(?<!\\)\$(?:\\.|[^$\n])*?(?<!\\)\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\\\\[A-Za-z]+(?:\{[^{}]*\})*|<[^>]*>|\]\([^\n)]*\))/gm;
+// Normaliza e apresenta fórmulas e marcas Markdown geradas com delimitadores incompletos.
+export function prepararMath(entrada: string): string {
+  let texto = entrada.replace(/\\\\(?=(?:bar|frac|sqrt|pi|cdot|times|leq|geq|text|mathrm|mathbf|Rightarrow|infty)\b)/g, "\\");
+  const protegido = /(\x60+)[^\x60]*?\1|\$\$[\s\S]*?\$\$|(?<!\\)\$(?:\\.|[^$\n])*?(?<!\\)\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|<[^>]*>|\]\([^\n)]*\)/gm;
   let resultado = "";
   let ultimo = 0;
   for (const trecho of texto.matchAll(protegido)) {
     const inicio = trecho.index ?? 0;
-    resultado += converterSoltas(texto.slice(ultimo, inicio)) + trecho[0];
+    resultado += limparMarcadores(converterSoltas(texto.slice(ultimo, inicio))) + trecho[0];
     ultimo = inicio + trecho[0].length;
   }
-  return resultado + converterSoltas(texto.slice(ultimo));
+  return resultado + limparMarcadores(converterSoltas(texto.slice(ultimo)));
 }
 
 function grupo(texto: string, inicio: number): number {
@@ -35,16 +36,17 @@ function sufixos(texto: string, inicio: number): number {
 }
 
 function converterSoltas(texto: string): string {
-  const inicioMath = /\\(bar|frac|sqrt|pi|cdot|times|leq|geq)(?![A-Za-z])|(?<![\w\\])[A-Za-z0-9](?=[_^])/g;
+  const inicioMath = /\\(bar|frac|sqrt|pi|cdot|times|leq|geq|text|mathrm|mathbf|Rightarrow|infty)(?![A-Za-z])|(?<![\w\\])[A-Za-z0-9](?=[_^])/g;
   let resultado = "";
   let ultimo = 0;
   for (let m = inicioMath.exec(texto); m; m = inicioMath.exec(texto)) {
     const inicio = m.index;
     let fim = inicio + m[0].length;
     const macro = m[1];
-    if (macro === "bar" || macro === "sqrt" || macro === "frac") {
+    if (["bar", "sqrt", "frac", "text", "mathrm", "mathbf"].includes(macro)) {
+      const quantidade = macro === "frac" ? 2 : 1;
       let valido = true;
-      for (let n = 0; n < (macro === "frac" ? 2 : 1); n++) {
+      for (let n = 0; n < quantidade; n++) {
         const argumento = fim + (texto.slice(fim).match(/^\s*/)?.[0].length ?? 0);
         const proximo = grupo(texto, argumento);
         if (proximo === argumento) { valido = false; break; }
@@ -53,11 +55,21 @@ function converterSoltas(texto: string): string {
       if (!valido) continue;
     }
     fim = sufixos(texto, fim);
-    // Não confunde nomes de arquivos/identificadores como x_path com uma variável.
     if (!macro && (fim === inicio + 1 || /[\w]/.test(texto[fim] ?? ""))) continue;
     resultado += texto.slice(ultimo, inicio) + "$" + texto.slice(inicio, fim) + "$";
     ultimo = fim;
     inicioMath.lastIndex = fim;
   }
   return resultado + texto.slice(ultimo);
+}
+
+function limparMarcadores(texto: string): string {
+  return texto.split("\n").map((linha) => {
+    linha = linha.replace(/(\*\*|__|~~)(.*?)\1/g, "$2");
+    for (const marcador of ["**", "__", "~~"]) {
+      const quantidade = linha.split(marcador).length - 1;
+      if (quantidade % 2 !== 0) linha = linha.split(marcador).join("");
+    }
+    return linha;
+  }).join("\n");
 }
