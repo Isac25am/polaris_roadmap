@@ -75,7 +75,7 @@ function Dashboard() {
       const r = await gen();
       toast.success(`Cronograma de ${r.dias} dias pronto!`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erro ao gerar.");
+      toast.error("Não consegui gerar o cronograma agora. Tente novamente em instantes.");
     } finally {
       // Sempre recarrega: mesmo com erro no meio, o banco pode ter mudado.
       await qc.invalidateQueries({ queryKey: ["cycle"] });

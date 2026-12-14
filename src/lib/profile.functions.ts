@@ -21,7 +21,7 @@ export const getProfile = createServerFn({ method: "GET" })
       .select("*")
       .eq("id", userId)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) { console.error(error); throw new Error("Falha ao acessar seus dados."); };
     return data;
   });
 
@@ -34,6 +34,6 @@ export const updateProfile = createServerFn({ method: "POST" })
       .from("profiles")
       .update(JSON.parse(JSON.stringify(data)) as TablesUpdate<"profiles">)
       .eq("id", userId);
-    if (error) throw new Error(error.message);
+    if (error) { console.error(error); throw new Error("Falha ao acessar seus dados."); };
     return { ok: true };
   });

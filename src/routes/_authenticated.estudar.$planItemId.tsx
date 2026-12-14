@@ -324,7 +324,7 @@ function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespo
       setResultado(r);
       onRespondida(q.id);
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Erro."),
+    onError: (e) => toast.error("Não consegui registrar sua resposta agora. Tente novamente."),
   });
 
   const alts = Array.isArray(q.alternativas)

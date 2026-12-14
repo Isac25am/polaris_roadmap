@@ -162,7 +162,7 @@ Escape corretamente quebras de linha como \\n e aspas como \\" dentro das string
       )
       .select()
       .single();
-    if (sErr) throw new Error(sErr.message);
+    if (sErr) { console.error(sErr); throw new Error("Falha ao acessar seus dados."); }
 
     return { session: saved, item };
   });

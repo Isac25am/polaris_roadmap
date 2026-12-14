@@ -83,7 +83,7 @@ Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunc
 
     const { data: inserted, error: insErr } = await supabase
       .from("generated_questions").insert(rows).select();
-    if (insErr) throw new Error(insErr.message);
+    if (insErr) { console.error(insErr); throw new Error("Falha ao acessar seus dados."); };
     return { questoes: inserted ?? [] };
   });
 
@@ -109,7 +109,7 @@ export const submitAttempt = createServerFn({ method: "POST" })
       escolhida: data.escolhida,
       acertou,
     });
-    if (aErr) throw new Error(aErr.message);
+    if (aErr) { console.error(aErr); throw new Error("Falha ao acessar seus dados."); };
 
     return { acertou, correta: q.correta, explicacao: q.explicacao };
   });
@@ -227,7 +227,7 @@ Use tom acolhedor mas honesto.`;
         relatorio_markdown: out.relatorioMarkdown,
       })
       .select().single();
-    if (error) throw new Error(error.message);
+    if (error) { console.error(error); throw new Error("Falha ao acessar seus dados."); };
 
     return saved;
   });

@@ -34,7 +34,7 @@ function Progresso() {
     mutationFn: (t: { chave: string; materia: string; topico: string }) =>
       gerarRelatorio({ data: { materia: t.materia, topico: t.topico } }),
     onSuccess: (r, t) => setRelatorios((s) => ({ ...s, [t.chave]: r.relatorio_markdown })),
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Não consegui gerar o relatório agora."),
+    onError: (e) => toast.error("Não consegui gerar o relatório agora. Tente novamente em instantes."),
   });
 
   if (isLoading) {

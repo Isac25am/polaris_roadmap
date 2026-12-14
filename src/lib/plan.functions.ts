@@ -117,7 +117,7 @@ export const getCycleQueue = createServerFn({ method: "GET" })
       .lte("disponivel_em", in7)
       .order("disponivel_em", { ascending: true })
       .order("ordem", { ascending: true });
-    if (eS) throw new Error(eS.message);
+    if (eS) { console.error(eS); throw new Error("Falha ao acessar seus dados."); };
 
     // Revisões/blocos no futuro além de 7 dias
     const { data: futuros, error: eF } = await supabase
@@ -128,7 +128,7 @@ export const getCycleQueue = createServerFn({ method: "GET" })
       .gt("disponivel_em", in7)
       .order("disponivel_em", { ascending: true })
       .limit(30);
-    if (eF) throw new Error(eF.message);
+    if (eF) { console.error(eF); throw new Error("Falha ao acessar seus dados."); };
 
     // Totais para Jornada
     const { data: todos, error: eT } = await supabase
@@ -136,7 +136,7 @@ export const getCycleQueue = createServerFn({ method: "GET" })
       .select("duracao_min, concluido, disponivel_em")
       .eq("user_id", userId);
     // Erro aqui NÃO pode virar total = 0: a tela interpretaria como "sem cronograma" e ofereceria gerar de novo.
-    if (eT) throw new Error(eT.message);
+    if (eT) { console.error(eT); throw new Error("Falha ao acessar seus dados."); };
 
     const total = todos?.length ?? 0;
     const feitos = todos?.filter((b) => b.concluido).length ?? 0;
@@ -181,7 +181,7 @@ export const generateCycle = createServerFn({ method: "POST" })
 
     const { data: profile, error: pErr } = await supabase
       .from("profiles").select("*").eq("id", userId).single();
-    if (pErr) throw new Error(pErr.message);
+    if (pErr) { console.error(pErr); throw new Error("Falha ao acessar seus dados."); };
     if (!profile) throw new Error("Perfil não encontrado");
 
     const vestibulares = (profile.vestibulares as string[] | null) ?? [];
@@ -324,11 +324,11 @@ Formato:
       .eq("user_id", userId)
       .eq("concluido", false)
       .eq("tipo", "estudo");
-    if (aErr) throw new Error(aErr.message);
+    if (aErr) { console.error(aErr); throw new Error("Falha ao acessar seus dados."); };
 
     // Insere o plano novo primeiro: se falhar, o plano atual continua como estava.
     const { error: insErr } = await supabase.from("study_blocks").insert(rows);
-    if (insErr) throw new Error(insErr.message);
+    if (insErr) { console.error(insErr); throw new Error("Falha ao acessar seus dados."); };
 
     // Só então remove os blocos pendentes antigos (em lotes, para não estourar o tamanho da URL).
     const idsAntigos = (antigos ?? []).map((b) => b.id);
@@ -366,7 +366,7 @@ export const markBlockDone = createServerFn({ method: "POST" })
         concluido_em: data.concluido ? new Date().toISOString() : null,
       })
       .eq("id", bloco.id).eq("user_id", userId);
-    if (uErr) throw new Error(uErr.message);
+    if (uErr) { console.error(uErr); throw new Error("Falha ao acessar seus dados."); };
 
     if (!data.concluido) return { ok: true, revisaoAgendada: null };
 
@@ -419,7 +419,7 @@ export const markBlockDone = createServerFn({ method: "POST" })
       duracao_min: bloco.duracao_min,
       disponivel_em: disponivelEm,
     });
-    if (rErr) throw new Error(rErr.message);
+    if (rErr) { console.error(rErr); throw new Error("Falha ao acessar seus dados."); };
 
     return { ok: true, revisaoAgendada: { passada: proximaPassada, disponivelEm } };
   });

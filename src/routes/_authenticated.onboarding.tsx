@@ -61,7 +61,7 @@ function Onboarding() {
       toast.success("Perfil salvo!");
       navigate({ to: "/dashboard" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao salvar.");
+      toast.error("Não consegui salvar seu perfil agora. Tente novamente.");
     } finally { setBusy(false); }
   }
 
