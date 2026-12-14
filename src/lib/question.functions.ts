@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { Output } from "ai";
 import { z } from "zod";
-import { gerarComFallback } from "./ai-gateway.server";
+import { gerarComFallback, gerarQuestoesComFallback } from "./ai-gateway.server";
 import { guiaDaBanca, normalizarQuestoes, questoesSchema, relatorioSchema } from "./ai-prompts";
 
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
@@ -60,7 +60,7 @@ Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
 Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
 Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.
 Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunca use HTML nem blocos de código.`;
-    const { experimental_output } = await gerarComFallback({
+    const { experimental_output } = await gerarQuestoesComFallback({
       experimental_output: Output.object({ schema: questoesSchema }),
       prompt,
     });
@@ -211,7 +211,7 @@ Escreva um RELATÓRIO DE PONTOS FRACOS em markdown (~300-500 palavras) com:
 ## Sinais de melhora
 (como o aluno saberá que está evoluindo)
 Use tom acolhedor mas honesto.`;
-    const { experimental_output } = await gerarComFallback({
+    const { experimental_output } = await gerarQuestoesComFallback({
       experimental_output: Output.object({ schema: relatorioSchema }),
       prompt,
     });
