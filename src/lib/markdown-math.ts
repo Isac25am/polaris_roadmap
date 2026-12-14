@@ -1,6 +1,11 @@
 // Normaliza e apresenta fórmulas e marcas Markdown geradas com delimitadores incompletos.
 export function prepararMath(entrada: string): string {
-  let texto = entrada.replace(/\\\\(?=(?:bar|frac|sqrt|pi|cdot|times|leq|geq|text|mathrm|mathbf|Rightarrow|infty)\b)/g, "\\");
+  let texto = entrada
+    .replace(/\u0008(?=ar\b)/g, "\\")
+    .replace(/\t(?=ext\b)/g, "\\")
+    .replace(/\f(?=rac\b)/g, "\\")
+    .replace(/\r(?=ight\b)/g, "\\")
+    .replace(/\\\\(?=(?:bar|frac|sqrt|pi|cdot|times|leq|geq|text|mathrm|mathbf|Rightarrow|infty)\b)/g, "\\");
   const protegido = /(\x60+)[^\x60]*?\1|\$\$[\s\S]*?\$\$|(?<!\\)\$(?:\\.|[^$\n])*?(?<!\\)\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|<[^>]*>|\]\([^\n)]*\)/gm;
   let resultado = "";
   let ultimo = 0;
