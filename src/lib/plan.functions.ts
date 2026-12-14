@@ -415,7 +415,7 @@ export const markBlockDone = createServerFn({ method: "POST" })
       vestibular: bloco.vestibular,
       materia: bloco.materia,
       topico: bloco.topico,
-      descricao: `Revisão ativa (${proximaPassada}ª passada) — sem reler a matéria, explique o conceito em voz alta, refaça 5 questões de cabeça e só então confira a apostila. Faça 10 min de pausa real ao final.`,
+      descricao: `Revisão ativa (${proximaPassada}ª passada) — sem reler a matéria, explique o conceito em voz alta, refaça 10 questões de cabeça e só então confira a apostila. Faça 10 min de pausa real ao final.`,
       duracao_min: bloco.duracao_min,
       disponivel_em: disponivelEm,
     });
