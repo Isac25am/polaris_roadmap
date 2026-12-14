@@ -29,3 +29,13 @@ export async function gerarComFallback(args: GenArgs) {
     return await generateText({ ...args, model: gemini(FALLBACK_MODEL) } as Parameters<typeof generateText>[0]);
   }
 }
+// Questões usam primeiro o modelo rápido; recorrem ao principal se necessário.
+export async function gerarQuestoesComFallback(args: GenArgs) {
+  const gemini = getGemini();
+  try {
+    return await generateText({ ...args, model: gemini(FALLBACK_MODEL), maxRetries: 1 } as Parameters<typeof generateText>[0]);
+  } catch (err) {
+    console.warn(`Falha em ${FALLBACK_MODEL}, usando ${PRIMARY_MODEL}:`, err);
+    return await generateText({ ...args, model: gemini(PRIMARY_MODEL) } as Parameters<typeof generateText>[0]);
+  }
+}
