@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import {
   Sparkles, Clock, ChevronRight, BookOpen, Brain, Target, CalendarCheck,
-  Repeat, CalendarDays, AlertTriangle,
+  Repeat, CalendarDays, AlertTriangle, LoaderCircle,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -380,47 +380,18 @@ function DashboardSkeleton() {
 }
 
 function GeneratingOverlay() {
-  const steps = [
-    { icon: Brain, label: "Analisando seu perfil e desempenho" },
-    { icon: Target, label: "Priorizando temas de alta incidência" },
-    { icon: CalendarDays, label: "Distribuindo os dias até a prova" },
-    { icon: CalendarCheck, label: "Intercalando matérias e revisões" },
-  ];
-  const [active, setActive] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setActive((a) => (a + 1) % steps.length), 1600);
-    return () => clearInterval(t);
-  }, [steps.length]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm">
-      <div className="w-full max-w-md mx-6 rounded-2xl border border-border bg-surface p-8 shadow-2xl">
-        <div className="flex items-center justify-center gap-3">
-          <Sparkles className="h-8 w-8 text-forest" />
-          <span className="text-lg font-bold tracking-tight">Montando seu plano</span>
-        </div>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          A IA está distribuindo os tópicos dia a dia até sua prova.
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm" role="status" aria-live="polite">
+      <div className="transicao-conteudo mx-6 w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-2xl">
+        <LoaderCircle className="mx-auto h-8 w-8 animate-spin text-forest" />
+        <h2 className="mt-4 text-lg font-bold tracking-tight">Montando seu plano</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Analisando seu perfil, priorizando temas e distribuindo os estudos. Você poderá revisar tudo ao final.
         </p>
-        <ul className="mt-6 space-y-3">
-          {steps.map((s, i) => {
-            const Icon = s.icon;
-            const done = i < active;
-            const cur = i === active;
-            return (
-              <li key={i} className={`flex items-center gap-3 ${cur ? "opacity-100" : done ? "opacity-60" : "opacity-40"}`}>
-                <div className={`flex h-8 w-8 items-center justify-center rounded-full border ${cur ? "border-forest bg-forest/10 text-forest" : done ? "border-forest/40 bg-forest/5 text-forest" : "border-border text-muted-foreground"}`}>
-                  <Icon className="h-4 w-4" />
-                </div>
-                <span className={`text-sm ${cur ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s.label}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full bg-gradient-to-r from-deep-blue to-forest"
-            style={{ width: `${((active + 1) / steps.length) * 100}%` }}
-          />
+        <div className="mt-6 space-y-2" aria-hidden="true">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-5/6" />
+          <Skeleton className="h-3 w-2/3" />
         </div>
       </div>
     </div>

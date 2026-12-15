@@ -31,14 +31,17 @@ function AuthLayout() {
     <div className="min-h-screen bg-background">
       {!isOnboarding && (
         <header className="border-b border-border-subtle bg-surface">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
             <Link to="/dashboard" className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-gradient-to-br from-deep-blue to-forest" />
               <span className="text-lg font-bold tracking-tight">Polaris Roadmap</span>
             </Link>
-            <nav className="flex items-center gap-4">
+            <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
               <Link to="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
                 Cronograma
+              </Link>
+              <Link to="/redacao" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+                Redação
               </Link>
               <Link to="/progresso" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
                 Progresso
@@ -51,7 +54,9 @@ function AuthLayout() {
           </div>
         </header>
       )}
-      <Outlet />
+      <div key={location.pathname} className="transicao-conteudo">
+        <Outlet />
+      </div>
     </div>
   );
 }

@@ -164,3 +164,16 @@
 .prose-avanca table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
 .prose-avanca th, .prose-avanca td { border: 1px solid var(--color-border); padding: 0.5rem; text-align: left; }
 .prose-avanca th { background: var(--color-muted); }
+
+/* Entrada breve e discreta; nunca impede a leitura nem o uso dos controles. */
+@keyframes conteudo-entrar {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.transicao-conteudo { animation: conteudo-entrar 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .transicao-conteudo { animation: none; }
+  .animate-pulse, .animate-spin { animation: none !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
