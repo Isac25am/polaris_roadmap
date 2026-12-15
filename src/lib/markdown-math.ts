@@ -47,7 +47,7 @@ function converterSoltas(texto: string): string {
   for (let m = inicioMath.exec(texto); m; m = inicioMath.exec(texto)) {
     const inicio = m.index;
     let fim = inicio + m[0].length;
-    const macro = m[1] ?? "";
+    const macro = m[1];
     if (["bar", "sqrt", "frac", "text", "mathrm", "mathbf"].includes(macro)) {
       const quantidade = macro === "frac" ? 2 : 1;
       let valido = true;

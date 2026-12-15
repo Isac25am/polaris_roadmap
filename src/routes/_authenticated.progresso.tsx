@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { MarkdownGerado } from "@/components/generated-markdown";
+import ReactMarkdown from "react-markdown";
 import { getOverview, generateWeaknessReport } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -142,7 +142,7 @@ function Progresso() {
                         <Sparkles className="h-3 w-3" /> Relatório gerado por IA. Pode conter erros: confira com seu professor.
                       </span>
                       <article className="prose-avanca mt-3">
-                        <MarkdownGerado texto={texto} chavesJson={["relatorioMarkdown"]} />
+                        <ReactMarkdown>{texto}</ReactMarkdown>
                       </article>
                     </div>
                   )}

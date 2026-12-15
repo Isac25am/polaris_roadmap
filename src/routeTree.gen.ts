@@ -18,7 +18,6 @@ import { Route as AuthenticatedContaRouteImport } from './routes/_authenticated.
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated.onboarding'
 import { Route as AuthenticatedProgressoRouteImport } from './routes/_authenticated.progresso'
-import { Route as AuthenticatedRedacaoRouteImport } from './routes/_authenticated.redacao'
 import { Route as AuthenticatedEstudarPlanItemIdRouteImport } from './routes/_authenticated.estudar.$planItemId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,11 +64,6 @@ const AuthenticatedProgressoRoute = AuthenticatedProgressoRouteImport.update({
   path: '/progresso',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedRedacaoRoute = AuthenticatedRedacaoRouteImport.update({
-  id: '/redacao',
-  path: '/redacao',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedEstudarPlanItemIdRoute =
   AuthenticatedEstudarPlanItemIdRouteImport.update({
     id: '/estudar/$planItemId',
@@ -86,7 +80,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/progresso': typeof AuthenticatedProgressoRoute
-  '/redacao': typeof AuthenticatedRedacaoRoute
   '/estudar/$planItemId': typeof AuthenticatedEstudarPlanItemIdRoute
 }
 export interface FileRoutesByTo {
@@ -98,7 +91,6 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/progresso': typeof AuthenticatedProgressoRoute
-  '/redacao': typeof AuthenticatedRedacaoRoute
   '/estudar/$planItemId': typeof AuthenticatedEstudarPlanItemIdRoute
 }
 export interface FileRoutesById {
@@ -112,7 +104,6 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/progresso': typeof AuthenticatedProgressoRoute
-  '/_authenticated/redacao': typeof AuthenticatedRedacaoRoute
   '/_authenticated/estudar/$planItemId': typeof AuthenticatedEstudarPlanItemIdRoute
 }
 export interface FileRouteTypes {
@@ -126,7 +117,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/onboarding'
     | '/progresso'
-    | '/redacao'
     | '/estudar/$planItemId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -138,7 +128,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/onboarding'
     | '/progresso'
-    | '/redacao'
     | '/estudar/$planItemId'
   id:
     | '__root__'
@@ -151,7 +140,6 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
     | '/_authenticated/progresso'
-    | '/_authenticated/redacao'
     | '/_authenticated/estudar/$planItemId'
   fileRoutesById: FileRoutesById
 }
@@ -228,13 +216,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProgressoRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/redacao': {
-      id: '/_authenticated/redacao'
-      path: '/redacao'
-      fullPath: '/redacao'
-      preLoaderRoute: typeof AuthenticatedRedacaoRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/estudar/$planItemId': {
       id: '/_authenticated/estudar/$planItemId'
       path: '/estudar/$planItemId'
@@ -250,7 +231,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedProgressoRoute: typeof AuthenticatedProgressoRoute
-  AuthenticatedRedacaoRoute: typeof AuthenticatedRedacaoRoute
   AuthenticatedEstudarPlanItemIdRoute: typeof AuthenticatedEstudarPlanItemIdRoute
 }
 
@@ -259,7 +239,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedProgressoRoute: AuthenticatedProgressoRoute,
-  AuthenticatedRedacaoRoute: AuthenticatedRedacaoRoute,
   AuthenticatedEstudarPlanItemIdRoute: AuthenticatedEstudarPlanItemIdRoute,
 }
 
