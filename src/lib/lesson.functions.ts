@@ -1,40 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { gerarComFallback } from "./ai-gateway.server";
-import { aulaSchema, guiaDaBanca } from "./ai-prompts";
-
-function parseAula(text: string): z.infer<typeof aulaSchema> {
-  const trimmed = text.trim();
-  const candidates: string[] = [];
-  if (trimmed) candidates.push(trimmed);
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim();
-  if (fenced) candidates.push(fenced);
-  const f = trimmed.indexOf("{");
-  const l = trimmed.lastIndexOf("}");
-  if (f >= 0 && l > f) candidates.push(trimmed.slice(f, l + 1));
-
-  for (const c of candidates) {
-    try {
-      const parsed = JSON.parse(c);
-      const out = aulaSchema.safeParse(parsed);
-      if (out.success) return out.data;
-    } catch {
-      // continue
-    }
-  }
-
-  // Fallback: split por marcador "## 📚" ou similar
-  const split = trimmed.split(/\n#{1,3}\s*📚/);
-  if (split.length >= 2) {
-    return aulaSchema.parse({
-      aulaMarkdown: (split[0] ?? "").trim(),
-      apostilaMarkdown: "## 📚" + split.slice(1).join("\n## 📚").trim(),
-    });
-  }
-
-  throw new Error("A IA retornou a aula em formato inválido. Tente novamente.");
-}
+import { gerarComFallback, mensagemSegura } from "./ai-gateway.server";
+import { guiaDaBanca } from "./ai-prompts";
+import { sanitizarConteudoGerado } from "./generated-content";
 
 export const getStudyBlock = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -50,11 +19,67 @@ export const getStudyBlock = createServerFn({ method: "GET" })
     return item;
   });
 
+type Bloco = {
+  vestibular: string;
+  materia: string;
+  topico: string;
+  tipo: string;
+  passada: number | null;
+  duracao_min: number;
+  descricao: string | null;
+};
+
+const REGRAS_SAIDA = `REGRAS DE SAÍDA: responda SOMENTE com o texto em markdown válido, em português. Não use JSON, não use blocos de código, não escreva introdução ("Claro", "Aqui está") nem comentários sobre estas instruções. Fórmulas em LaTeX entre $...$. Respostas escondidas ficam em <details><summary>Resposta</summary>...</details>.`;
+
+function contexto(item: Bloco) {
+  return `CONTEXTO: vestibular ${item.vestibular}; matéria ${item.materia}; tópico ${item.topico}; ${
+    item.tipo === "revisao" ? `bloco de REVISÃO (${item.passada}ª passada)` : "bloco de ESTUDO inicial"
+  }; duração ${item.duracao_min} min; observações: ${item.descricao ?? "—"}.
+GUIA DA BANCA (siga o estilo de cobrança):
+${guiaDaBanca(item.vestibular)}`;
+}
+
+function promptAula(item: Bloco) {
+  return `Você é um dos melhores professores particulares do Brasil. Escreva a AULA GUIADA (400 a 600 palavras, direta e sem enrolação).
+${contexto(item)}
+
+Estrutura obrigatória (use estes títulos "##"):
+## 🎯 O que você vai dominar (3 objetivos mensuráveis)
+## ⏱️ Como usar estes ${item.duracao_min} minutos (blocos curtos, com ao menos uma pausa de 5 min)
+## 📖 A ideia central (explicação intuitiva com uma analogia)
+## 🧠 Conceitos-chave (termos em **negrito**, 1 frase cada)
+## ✍️ Do exemplo resolvido ao exercício sozinho
+- Exemplo 1 resolvido por completo (justifique cada passo); Exercício 2 com dica de uma linha (resolução em <details>); Exercício 3 sem apoio (gabarito em <details>).
+## 🔁 Active Recall (4 perguntas; respostas em <details>)
+## 💡 Resumo em 3 pontos
+${item.tipo === "revisao" ? "Por ser revisão, comece pelas perguntas de recuperação ativa e seja mais conciso.\n" : ""}${REGRAS_SAIDA}`;
+}
+
+function promptApostila(item: Bloco) {
+  return `Você é um dos melhores professores particulares do Brasil. Escreva a APOSTILA APROFUNDADA (600 a 800 palavras, densa e objetiva).
+${contexto(item)}
+
+Estrutura obrigatória (use estes títulos "##"):
+## 📚 Visão geral e por que cai (como esta banca costuma cobrar)
+## 🧩 Teoria completa (subseções "###"; regras e fórmulas em > citação)
+## 🛠️ 2 exemplos resolvidos (do fácil ao difícil, cada um com a armadilha típica)
+## ⚠️ Erros comuns (5 itens com a correção ao lado)
+## 🔗 Conexões com outros tópicos (2 a 3)
+## 📅 Quando revisar (1, 3, 7, 14 e 30 dias)
+## ✅ Checklist de domínio (5 itens "- [ ] Sei explicar ...")
+${REGRAS_SAIDA}`;
+}
+
+async function gerarTexto(prompt: string): Promise<string> {
+  const { text } = await gerarComFallback({ prompt, maxOutputTokens: 2600 });
+  const limpo = sanitizarConteudoGerado(text, ["aulaMarkdown", "apostilaMarkdown"]);
+  if (limpo.length < 200) throw new Error("Conteúdo gerado inválido.");
+  return limpo;
+}
+
 export const getOrGenerateLesson = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ planItemId: z.string().uuid() }).parse(input),
-  )
+  .inputValidator((input: unknown) => z.object({ planItemId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -75,89 +100,26 @@ export const getOrGenerateLesson = createServerFn({ method: "POST" })
       return { session: existing, item };
     }
 
-    const prompt = `Você é um dos melhores professores particulares do Brasil, especialista em preparar alunos para vestibulares de alto nível. Seu objetivo é entregar conteúdo de EXCELÊNCIA: claro, profundo, fiel à banca e que realmente ensina.
+    // Aula e apostila em PARALELO: o tempo total é o da mais lenta (máx. 15 s), e o que
+    // já existir no banco não é gerado de novo.
+    const [aulaR, apostilaR] = await Promise.allSettled([
+      existing?.aula_markdown ? Promise.resolve(existing.aula_markdown) : gerarTexto(promptAula(item)),
+      existing?.apostila_markdown ? Promise.resolve(existing.apostila_markdown) : gerarTexto(promptApostila(item)),
+    ]);
+    const aula = aulaR.status === "fulfilled" ? aulaR.value : null;
+    const apostila = apostilaR.status === "fulfilled" ? apostilaR.value : null;
 
-CONTEXTO DO BLOCO DE ESTUDO:
-- Vestibular alvo: ${item.vestibular}
-- Matéria: ${item.materia}
-- Tópico: ${item.topico}
-- Tipo de bloco: ${item.tipo === "revisao" ? `REVISÃO (${item.passada}ª passada — espaçada)` : "ESTUDO inicial"}
-- Duração planejada: ${item.duracao_min} minutos
-- Observações do cronograma: ${item.descricao ?? "—"}
-
-GUIA DA BANCA (siga RIGOROSAMENTE o estilo de cobrança):
-${guiaDaBanca(item.vestibular)}
-
-Gere DOIS textos em português, em markdown impecável:
-
-1) "aulaMarkdown" — AULA GUIADA (~600-900 palavras). Estrutura OBRIGATÓRIA:
-   ## 🎯 O que você vai dominar
-   Liste 3-5 objetivos de aprendizagem específicos e mensuráveis deste bloco.
-   ## ⏱️ Como usar estes ${item.duracao_min} minutos
-   Divida em blocos pomodoro concretos (ex.: "0-15 min: leia a seção X em voz alta"; "15-20 min: pausa de 5 min — levante, respire"; "20-40 min: refaça os exemplos sem olhar"; "40-${item.duracao_min} min: questões"). Inclua ao menos uma pausa.
-   ## 📖 A ideia central
-   Explicação intuitiva com analogia do dia a dia. Linguagem acessível, sem perder rigor.
-   ## 🧠 Conceitos-chave
-   Liste e defina cada um em 1-2 frases. Use **negrito** nos termos.
-   ## ✍️ Do exemplo resolvido ao exercício sozinho (apoio decrescente)
-   Siga EXATAMENTE esta sequência, no estilo da banca:
-   - **Exemplo 1 — resolvido por completo**: cada passo justificado, dizendo o PORQUÊ de cada decisão.
-   - **Exemplo 2 — quase resolvido**: mostre o enunciado e os primeiros passos; deixe o último passo em branco para o aluno completar (resposta dentro de <details>).
-   - **Exercício 3 — com dica**: só o enunciado e uma dica de uma linha (resolução completa dentro de <details>).
-   - **Exercício 4 — sem apoio**: só o enunciado; o gabarito comentado fica dentro de <details>.
-   ## 🔁 Active Recall — pergunte-se agora
-   5 perguntas que o aluno DEVE responder de cabeça antes de seguir. Dê as respostas em <details><summary>Resposta</summary>...</details>.
-   ## 💡 Resumo em 3 pontos
-   Três frases finais matadoras.
-
-${item.tipo === "revisao" ? `IMPORTANTE: este é um bloco de REVISÃO (${item.passada}ª passada). Foque em recuperação ativa: comece pelas perguntas, depois conceitos, depois um exemplo novo. Seja mais conciso na exposição.` : ""}
-
-2) "apostilaMarkdown" — APOSTILA APROFUNDADA (~1000-1500 palavras). Estrutura OBRIGATÓRIA:
-   ## 📚 Visão geral e por que cai
-   Contexto histórico/conceitual + por que este tópico aparece nessa banca e como ela costuma cobrar.
-   ## 🧩 Teoria completa
-   Subseções com ###. Defina termos formalmente, traga fórmulas/regras destacadas em > blockquote, conecte com tópicos relacionados.
-   ## 🛠️ 3 exemplos resolvidos (do fácil ao difícil)
-   Cada um com enunciado no estilo da banca, resolução comentada e a "armadilha" típica.
-   ## ⚠️ Erros comuns de quem se prepara
-   Lista de 5-7 erros recorrentes com a correção ao lado.
-   ## 🔗 Conexões com outros tópicos
-   2-4 links conceituais com outras matérias/temas que costumam aparecer juntos.
-   ## 📅 Quando revisar
-   Recomende explicitamente: revisões em 1, 3, 7, 14 e 30 dias (repetição espaçada já agendada pela plataforma; tópicos em que o aluno erra voltam antes).
-   ## ✅ Checklist de domínio
-   5-8 itens em checkbox markdown ("- [ ] Sei explicar X em 1 minuto") para o aluno autoavaliar.
-
-Regras finais: nada de "como modelo de linguagem"; nada de avisos genéricos; vá direto ao conteúdo de altíssima qualidade. Markdown válido e bem formatado.
-
-RETORNE SOMENTE UM OBJETO JSON VÁLIDO, sem markdown ao redor, sem crases, no formato EXATO:
-{"aulaMarkdown": "<conteúdo markdown da aula>", "apostilaMarkdown": "<conteúdo markdown da apostila>"}
-Escape corretamente quebras de linha como \\n e aspas como \\" dentro das strings JSON.`;
-    let out: z.infer<typeof aulaSchema>;
-    try {
-      const { text } = await gerarComFallback({ prompt });
-      try {
-        out = parseAula(text);
-      } catch {
-        const { text: repaired } = await gerarComFallback({
-          prompt: `Reescreva o conteúdo abaixo como JSON válido no formato {"aulaMarkdown":"...","apostilaMarkdown":"..."}, escapando quebras de linha como \\n e aspas como \\". Retorne SOMENTE o JSON.\n\nCONTEÚDO:\n${text}`,
-        });
-        out = parseAula(repaired);
-      }
-    } catch (err) {
-      console.error("Falha ao gerar aula", err);
-      throw new Error("Não consegui montar a aula agora. Tente novamente em alguns segundos.");
+    if (!aula && !apostila) {
+      const motivo = aulaR.status === "rejected" ? aulaR.reason : undefined;
+      console.error("Falha ao gerar aula", motivo);
+      throw new Error(mensagemSegura(motivo, "Não consegui montar a aula agora. Tente novamente em alguns segundos."));
     }
 
+    // Salva o que deu certo (mesmo parcial); o que faltou é gerado na próxima tentativa.
     const { data: saved, error: sErr } = await supabase
       .from("study_sessions")
       .upsert(
-        {
-          user_id: userId,
-          plan_item_id: item.id,
-          aula_markdown: out.aulaMarkdown,
-          apostila_markdown: out.apostilaMarkdown,
-        },
+        { user_id: userId, plan_item_id: item.id, aula_markdown: aula, apostila_markdown: apostila },
         { onConflict: "plan_item_id" },
       )
       .select()

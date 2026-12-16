@@ -2,19 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import ReactMarkdown from "react-markdown";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import "katex/dist/katex.min.css";
-import { prepararMath } from "@/lib/markdown-math";
-
-// Fórmulas em LaTeX ($...$) viram fórmulas de verdade em vez de códigos e sinais soltos.
-const MD = (props: { children: string }) => (
-  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{prepararMath(props.children)}</ReactMarkdown>
-);
-const MDInline = (props: { children: string }) => (
-  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <span>{children}</span> }}>{prepararMath(props.children)}</ReactMarkdown>
-);
+import { MarkdownGerado, MarkdownInlineGerado } from "@/components/generated-markdown";
 import { getOrGenerateLesson, getStudyBlock } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
@@ -23,35 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, XCircle, Clock, BookOpen, Repeat, Brain, Coffee, Sparkles, Lock } from "lucide-react";
 
-// O react-markdown não renderiza HTML cru, então os <details><summary> que a IA gera para esconder
-// respostas viriam como texto. Aqui eles viram um bloco recolhível de verdade (conteúdo ainda passa pelo markdown).
-const DETAILS_RE = /<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
-
-function Markdown({ texto }: { texto: string }) {
-  const partes: Array<{ resposta: false; conteudo: string } | { resposta: true; titulo: string; conteudo: string }> = [];
-  let ultimo = 0;
-  for (const m of texto.matchAll(DETAILS_RE)) {
-    const inicio = m.index ?? 0;
-    if (inicio > ultimo) partes.push({ resposta: false, conteudo: texto.slice(ultimo, inicio) });
-    partes.push({ resposta: true, titulo: (m[1] ?? "Resposta").trim() || "Resposta", conteudo: (m[2] ?? "").trim() });
-    ultimo = inicio + m[0].length;
-  }
-  if (ultimo < texto.length) partes.push({ resposta: false, conteudo: texto.slice(ultimo) });
-  return (
-    <>
-      {partes.map((p, i) =>
-        p.resposta ? (
-          <details key={i} className="my-3 rounded-lg border border-border bg-muted/40 p-3">
-            <summary className="cursor-pointer text-sm font-semibold">{p.titulo}</summary>
-            <div className="mt-2"><MD>{p.conteudo}</MD></div>
-          </details>
-        ) : (
-          <MD key={i}>{p.conteudo}</MD>
-        ),
-      )}
-    </>
-  );
-}
+const Markdown = ({ texto }: { texto: string }) => <MarkdownGerado texto={texto} />;
+const MD = (props: { children: string }) => <MarkdownGerado texto={props.children} />;
+const MDInline = (props: { children: string }) => <MarkdownInlineGerado texto={props.children} />;
 
 // Guarda neste navegador que o aluno já praticou as questões deste bloco (libera a apostila).
 function lerFlag(chave: string): boolean {
@@ -211,7 +173,7 @@ function Estudar() {
         <TabsContent value="aula">
           <article className="prose-avanca rounded-2xl border border-border bg-surface p-8 mt-4">
             <AvisoIA />
-            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a aula. Atualize a página para tentar novamente.</p> : session?.aula_markdown ? <Markdown texto={session.aula_markdown} /> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua aula…</p></div>}
+            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a aula. Atualize a página para tentar novamente.</p> : session?.aula_markdown ? <Markdown texto={session.aula_markdown} /> : (lessonQ.data && !lessonQ.isFetching) ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Esta parte não ficou pronta a tempo.</p><Button variant="outline" onClick={() => lessonQ.refetch()}>Gerar aula novamente</Button></div> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua aula…</p></div>}
           </article>
           {!praticaFeita && (
             <div className="mt-4 rounded-2xl border border-border bg-soft-blue p-5 text-center">
@@ -229,7 +191,7 @@ function Estudar() {
               <p className="text-sm text-muted-foreground mt-1">{item.materia} · {item.vestibular}</p>
             </div>
             <AvisoIA />
-            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a apostila. Atualize a página para tentar novamente.</p> : session?.apostila_markdown ? <Markdown texto={session.apostila_markdown} /> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua apostila…</p></div>}
+            {lessonQ.isError ? <p className="text-destructive">Não foi possível carregar a apostila. Atualize a página para tentar novamente.</p> : session?.apostila_markdown ? <Markdown texto={session.apostila_markdown} /> : (lessonQ.data && !lessonQ.isFetching) ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Esta parte não ficou pronta a tempo.</p><Button variant="outline" onClick={() => lessonQ.refetch()}>Gerar apostila novamente</Button></div> : <div className="space-y-3"><Skeleton className="h-5 w-1/3" /><Skeleton className="h-24 w-full" /><p className="text-sm text-muted-foreground">Preparando sua apostila…</p></div>}
           </article>
         </TabsContent>
 

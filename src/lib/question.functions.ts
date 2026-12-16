@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { Output } from "ai";
 import { z } from "zod";
-import { gerarComFallback, gerarQuestoesComFallback } from "./ai-gateway.server";
+import { gerarQuestoesComFallback, mensagemSegura } from "./ai-gateway.server";
+import { sanitizarConteudoGerado } from "./generated-content";
 import { guiaDaBanca, normalizarQuestoes, questoesSchema, relatorioSchema } from "./ai-prompts";
 
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
@@ -43,7 +44,13 @@ Tópicos relacionados (mesma matéria): ${relacionados.join("; ")}
 Cerca de 60% das questões devem ser do tópico principal e as demais dos relacionados, em ORDEM MISTURADA (nunca agrupe por tópico). Em "topico" de cada questão escreva exatamente um dos nomes acima.`
       : `Todas as questões são do tópico "${item.topico}". Em "topico" escreva exatamente esse nome.`;
 
-    const prompt = `Você é um elaborador de questões idêntico em estilo à banca informada.
+    // Duas chamadas em paralelo (metade das questões em cada): o tempo total cai pela metade
+    // e fica dentro do limite de 15 s.
+    const partes = data.quantidade > 4
+      ? [Math.ceil(data.quantidade / 2), Math.floor(data.quantidade / 2)]
+      : [data.quantidade];
+
+    const montarPrompt = (n: number, indice: number) => `Você é um elaborador de questões idêntico em estilo à banca informada.
 
 CONTEXTO:
 - Vestibular: ${item.vestibular}
@@ -54,18 +61,43 @@ GUIA DA BANCA:
 ${guiaDaBanca(item.vestibular)}
 
 TAREFA:
-Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
+Gere ${n} questões inéditas, no formato e dificuldade da banca${partes.length > 1 ? ` (parte ${indice + 1} de ${partes.length}; varie os subtemas para não repetir a outra parte)` : ""}.
 - ENEM: 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
 - UERJ: 4 alternativas (A-D), enunciado direto e formal.
-Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
-Em CADA alternativa inclua "explicacao": diga por que ela está certa ou qual erro típico leva a escolhê-la. Use somente uma frase curta e específica, com no máximo 15 palavras.
-Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunca use HTML nem blocos de código.`;
-    const { experimental_output } = await gerarQuestoesComFallback({
-      experimental_output: Output.object({ schema: questoesSchema }),
-      prompt,
-    });
+Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática (até 40 palavras) e dificuldade (facil|media|dificil).
+Em CADA alternativa inclua "explicacao": por que está certa ou qual erro típico leva a escolhê-la, em uma frase de no máximo 15 palavras.
+Fórmulas matemáticas: LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunca use HTML, blocos de código, logs ou comentários sobre estas instruções.`;
 
-    const questoes = normalizarQuestoes(experimental_output as z.infer<typeof questoesSchema>, data.quantidade);
+    const resultados = await Promise.allSettled(
+      partes.map((n, i) =>
+        gerarQuestoesComFallback({
+          experimental_output: Output.object({ schema: questoesSchema }),
+          prompt: montarPrompt(n, i),
+          maxOutputTokens: 2800,
+        }),
+      ),
+    );
+    const brutas = resultados.flatMap((r, i) =>
+      r.status === "fulfilled"
+        ? normalizarQuestoes(r.value.experimental_output as z.infer<typeof questoesSchema>, partes[i] ?? data.quantidade)
+        : [],
+    );
+    if (brutas.length === 0) {
+      const falha = resultados.find((r) => r.status === "rejected");
+      console.error("Falha ao gerar questões", falha && "reason" in falha ? falha.reason : "sem questões válidas");
+      throw new Error(mensagemSegura(falha && "reason" in falha ? falha.reason : undefined, "Não foi possível gerar questões agora. Tente novamente."));
+    }
+
+    // Nada gerado chega ao aluno sem passar pela limpeza (envelopes JSON, logs, código).
+    const questoes = brutas
+      .map((q) => ({
+        ...q,
+        enunciado: sanitizarConteudoGerado(q.enunciado),
+        explicacao: sanitizarConteudoGerado(q.explicacao),
+        alternativas: q.alternativas.map((a) => ({ ...a, texto: sanitizarConteudoGerado(a.texto), explicacao: sanitizarConteudoGerado(a.explicacao) })),
+      }))
+      .filter((q) => q.enunciado && q.alternativas.every((a) => a.texto))
+      .slice(0, data.quantidade);
     if (questoes.length === 0) throw new Error("Não foi possível gerar questões agora. Tente novamente.");
 
     const rows = questoes.map((q) => ({
@@ -211,12 +243,19 @@ Escreva um RELATÓRIO DE PONTOS FRACOS em markdown (~300-500 palavras) com:
 ## Sinais de melhora
 (como o aluno saberá que está evoluindo)
 Use tom acolhedor mas honesto.`;
-    const { experimental_output } = await gerarQuestoesComFallback({
-      experimental_output: Output.object({ schema: relatorioSchema }),
-      prompt,
-    });
-
-    const out = experimental_output as z.infer<typeof relatorioSchema>;
+    let relatorio = "";
+    try {
+      const { experimental_output } = await gerarQuestoesComFallback({
+        experimental_output: Output.object({ schema: relatorioSchema }),
+        prompt,
+        maxOutputTokens: 1800,
+      });
+      relatorio = sanitizarConteudoGerado((experimental_output as z.infer<typeof relatorioSchema>).relatorioMarkdown, ["relatorioMarkdown"]);
+    } catch (err) {
+      console.error("Falha ao gerar relatório", err);
+      throw new Error(mensagemSegura(err, "Não consegui gerar o relatório agora. Tente novamente."));
+    }
+    if (relatorio.length < 50) throw new Error("Não consegui gerar o relatório agora. Tente novamente.");
 
     const { data: saved, error } = await supabase
       .from("weakness_reports")
@@ -224,7 +263,7 @@ Use tom acolhedor mas honesto.`;
         user_id: userId,
         materia: data.materia,
         topico: data.topico,
-        relatorio_markdown: out.relatorioMarkdown,
+        relatorio_markdown: relatorio,
       })
       .select().single();
     if (error) { console.error(error); throw new Error("Falha ao acessar seus dados."); };

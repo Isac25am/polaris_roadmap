@@ -30,5 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- AI calls go through `gerarComFallback` in `src/lib/ai-gateway.server.ts` (user-owned GEMINI_API_KEY, primary gemini-4-hydrogen, automatic fallback gemini-3.8-flash), with `ai@6` + `@ai-sdk/openai-compatible@2` pinned; why: newer `ai@7` breaks the provider types and `experimental_output` used by the imported code.
+- AI calls go through `gerarComFallback` in `src/lib/ai-gateway.server.ts` (user-owned GEMINI_API_KEY, fast gemini-3.8-flash first, automatic fallback gemini-4-hydrogen), with `ai@6` + `@ai-sdk/openai-compatible@2` pinned; why: newer `ai@7` breaks the provider types and `experimental_output` used by the imported code.
+- Generated educational content is validated before storage and rendered through `MarkdownGerado`; why: one shared boundary strips technical/model envelopes while preserving Markdown and KaTeX.
 - The old `study_plan` table is deprecated (kept only so the live app never breaks); the study queue lives in `study_blocks`.
+- Every AI generation has a hard 15 s total limit (`LIMITE_IA_MS`); lessons/questions are split into parallel calls to fit it; why: students must never wait longer than 15 s.
+- All AI text shown to students goes through `sanitizarConteudoGerado`/`MarkdownGerado`; why: no JSON envelopes, logs or code may ever leak into the UI.
+- Redação themes live in `src/lib/redacao.ts`; only literally verified motivating texts may go in `textos` (never AI-written or from memory).

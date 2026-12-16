@@ -1,0 +1,28 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const gerarMock = vi.fn();
+vi.mock("ai", () => ({ generateText: (a: unknown) => gerarMock(a) }));
+vi.mock("@ai-sdk/openai-compatible", () => ({ createOpenAICompatible: () => (m: string) => m }));
+
+describe("gateway de IA", () => {
+  beforeEach(() => { vi.useFakeTimers(); process.env["GEMINI_API_KEY"] = "x"; gerarMock.mockReset(); });
+  afterEach(() => vi.useRealTimers());
+
+  it("falha com mensagem segura em no máximo 15 s quando os dois modelos travam", async () => {
+    gerarMock.mockImplementation(() => new Promise(() => {}));
+    const { gerarComFallback, LIMITE_IA_MS } = await import("../lib/ai-gateway.server");
+    const p = gerarComFallback({ prompt: "x" });
+    const resultado = p.then(() => "ok", (e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(LIMITE_IA_MS);
+    expect(await resultado).toBe("A IA demorou mais que o esperado. Tente novamente.");
+  });
+
+  it("usa a reserva em paralelo quando o modelo rápido demora", async () => {
+    gerarMock.mockImplementation(({ model }: { model: string }) =>
+      model === "gemini-4-hydrogen" ? Promise.resolve({ text: "reserva" }) : new Promise(() => {}));
+    const { gerarComFallback } = await import("../lib/ai-gateway.server");
+    const p = gerarComFallback({ prompt: "x" });
+    await vi.advanceTimersByTimeAsync(6_100);
+    expect(await p).toEqual({ text: "reserva" });
+  });
+});
