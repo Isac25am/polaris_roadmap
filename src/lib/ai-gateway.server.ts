@@ -9,8 +9,14 @@ export const FALLBACK_MODEL = "gemini-4-hydrogen";
 
 /** Tempo máximo TOTAL (todas as tentativas somadas) de qualquer geração de IA. */
 export const LIMITE_IA_MS = 15_000;
-/** Se o modelo rápido ainda não respondeu até aqui, a reserva começa em paralelo. */
-const ATRASO_RESERVA_MS = 6_000;
+/** Limite maior, usado SOMENTE pela Redação (correção e textos de apoio). */
+export const LIMITE_REDACAO_MS = 35_000;
+/** Se o modelo rápido ainda não respondeu em 40% do limite, a reserva começa em paralelo. */
+const FRACAO_ATRASO_RESERVA = 0.4;
+
+export interface OpcoesIA {
+  limiteMs?: number;
+}
 
 /** Erro com mensagem segura para o aluno; nunca carrega detalhes técnicos. */
 export class ErroIA extends Error {
@@ -38,7 +44,8 @@ type Resultado = Awaited<ReturnType<typeof generateText>>;
  * Gera com limite rígido de 15 s: Flash primeiro; se falhar ou passar de 6 s,
  * o Hydrogen começa em paralelo. O primeiro que terminar vence e o outro é cancelado.
  */
-async function gerar(args: GenArgs): Promise<Resultado> {
+async function gerar(args: GenArgs, opcoes: OpcoesIA = {}): Promise<Resultado> {
+  const limiteMs = opcoes.limiteMs ?? LIMITE_IA_MS;
   const gemini = getGemini();
   const modelos = [PRIMARY_MODEL, FALLBACK_MODEL];
   const controles = modelos.map(() => new AbortController());
@@ -79,14 +86,14 @@ async function gerar(args: GenArgs): Promise<Resultado> {
       );
     };
 
-    const limite = setTimeout(() => encerrar(() => reject(new ErroIA())), LIMITE_IA_MS);
-    atraso = setTimeout(() => iniciar(1), ATRASO_RESERVA_MS);
+    const limite = setTimeout(() => encerrar(() => reject(new ErroIA())), limiteMs);
+    atraso = setTimeout(() => iniciar(1), limiteMs * FRACAO_ATRASO_RESERVA);
     iniciar(0);
   });
 }
 
-export async function gerarComFallback(args: GenArgs) {
-  return gerar(args);
+export async function gerarComFallback(args: GenArgs, opcoes?: OpcoesIA) {
+  return gerar(args, opcoes);
 }
 
 // Mantém o nome público usado pelas questões e relatórios, com o mesmo caminho rápido.

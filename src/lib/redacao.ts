@@ -11,6 +11,8 @@ export interface TemaRedacao {
   materialBase?: string;
   /** PDF oficial da prova, quando conferido. */
   provaUrl?: string;
+  /** Página do PDF onde está a proposta de redação (só preencher se conferida). */
+  provaPagina?: number;
   /** Página (oficial ou de portal) de onde o tema foi conferido. */
   fonteUrl: string;
   /**
@@ -73,6 +75,14 @@ export const TEMAS_REDACAO: readonly TemaRedacao[] = [
   { id: "unicamp-2024-a", banca: "UNICAMP", ano: 2024, titulo: "Direitos de empregadas domésticas", orientacao: "Carta-denúncia ao Ministério Público do Trabalho.", provaUrl: "https://www.comvest.unicamp.br/vest2024/F2/provas/2024F2redporingcn.pdf", fonteUrl: "https://www.comvest.unicamp.br/vest2024/F2/provas/2024F2redporingcn.pdf" },
   { id: "unicamp-2024-b", banca: "UNICAMP", ano: 2024, titulo: "Acolhimento a refugiados", orientacao: "Discurso de resposta como delegado brasileiro em simulação de assembleia.", provaUrl: "https://www.comvest.unicamp.br/vest2024/F2/provas/2024F2redporingcn.pdf", fonteUrl: "https://www.comvest.unicamp.br/vest2024/F2/provas/2024F2redporingcn.pdf" },
 ];
+
+/** Link do PDF já posicionado na proposta de redação (página conferida ou busca pelo título da seção). */
+export function linkProva(t: TemaRedacao): string | undefined {
+  if (!t.provaUrl) return undefined;
+  if (t.provaPagina) return `${t.provaUrl}#page=${t.provaPagina}`;
+  if (t.banca === "ENEM") return `${t.provaUrl}#search=${encodeURIComponent("PROPOSTA DE REDAÇÃO")}&phrase=true`;
+  return t.provaUrl;
+}
 
 export function nomeTema(t: TemaRedacao) {
   return `${t.banca} ${t.ano} — ${t.titulo}`;

@@ -177,3 +177,25 @@
   .animate-pulse, .animate-spin { animation: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+/* Fluidez: transições curtas em controles e cartões; desligadas com prefers-reduced-motion. */
+button, a, summary, [role="tab"] {
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 200ms ease, transform 160ms ease, opacity 160ms ease;
+}
+button:not(:disabled):active, [role="tab"]:active { transform: scale(0.97); }
+.cartao-interativo:hover { transform: translateY(-2px); box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.18); }
+.cartao-interativo:active { transform: translateY(0) scale(0.99); }
+.lista-escalonada > * { animation: conteudo-entrar 260ms ease-out both; }
+.lista-escalonada > *:nth-child(2) { animation-delay: 40ms; }
+.lista-escalonada > *:nth-child(3) { animation-delay: 80ms; }
+.lista-escalonada > *:nth-child(4) { animation-delay: 120ms; }
+.lista-escalonada > *:nth-child(5) { animation-delay: 160ms; }
+.lista-escalonada > *:nth-child(n+6) { animation-delay: 200ms; }
+.barra-nota { transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+details > summary { list-style-position: inside; }
+details[open] > :not(summary) { animation: conteudo-entrar 220ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .cartao-interativo:hover, button:not(:disabled):active, [role="tab"]:active { transform: none; }
+  .lista-escalonada > *, details[open] > :not(summary) { animation: none; }
+  .barra-nota { transition: none; }
+}

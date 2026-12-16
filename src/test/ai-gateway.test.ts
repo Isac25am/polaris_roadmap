@@ -17,6 +17,18 @@ describe("gateway de IA", () => {
     expect(await resultado).toBe("A IA demorou mais que o esperado. Tente novamente.");
   });
 
+  it("aceita limite maior (35 s) apenas quando pedido", async () => {
+    gerarMock.mockImplementation(() => new Promise(() => {}));
+    const { gerarComFallback, LIMITE_REDACAO_MS } = await import("../lib/ai-gateway.server");
+    let terminou = false;
+    const r = gerarComFallback({ prompt: "x" }, { limiteMs: LIMITE_REDACAO_MS }).catch(() => { terminou = true; });
+    await vi.advanceTimersByTimeAsync(34_000);
+    expect(terminou).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_100);
+    await r;
+    expect(terminou).toBe(true);
+  });
+
   it("usa a reserva em paralelo quando o modelo rápido demora", async () => {
     gerarMock.mockImplementation(({ model }: { model: string }) =>
       model === "gemini-4-hydrogen" ? Promise.resolve({ text: "reserva" }) : new Promise(() => {}));

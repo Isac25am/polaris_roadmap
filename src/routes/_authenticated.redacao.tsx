@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, BookOpenCheck, ExternalLink, FileText, Info, LoaderCircle, PenLine, Sparkles } from "lucide-react";
@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { corrigirRedacao, gerarTextosApoio } from "@/lib/redacao.functions";
 import { getProfile } from "@/lib/profile.functions";
 import {
-  BANCAS_REDACAO, CRITERIOS, TEMAS_REDACAO, bancaDoVestibular,
+  BANCAS_REDACAO, CRITERIOS, linkProva, TEMAS_REDACAO, bancaDoVestibular,
   type BancaRedacao, type CorrecaoRedacao, type TemaRedacao,
 } from "@/lib/redacao";
 import { MarkdownGerado } from "@/components/generated-markdown";
@@ -112,10 +112,10 @@ function Escolher({ banca, onBanca, temas, onEscolher, bancaDoAluno }: {
           </button>
         ))}
       </div>
-      <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+      <ul key={banca} className="lista-escalonada mt-5 grid gap-3 sm:grid-cols-2">
         {temas.map((t) => (
           <li key={t.id}>
-            <button onClick={() => onEscolher(t)} className="h-full w-full rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-primary hover:bg-muted/50">
+            <button onClick={() => onEscolher(t)} className="cartao-interativo h-full w-full rounded-xl border border-border bg-surface p-4 text-left hover:border-primary hover:bg-muted/50">
               <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.banca} {t.ano}</p>
               <p className="mt-1 font-semibold leading-snug">{t.titulo}</p>
               {t.materialBase && <p className="mt-1 text-xs text-muted-foreground">Obra-base: {t.materialBase}</p>}
@@ -158,8 +158,8 @@ function Proposta({ tema, aberta }: { tema: TemaRedacao; aberta: boolean }) {
             </div>
           )}
           <div className="flex flex-wrap gap-3">
-            {tema.provaUrl && (
-              <a href={tema.provaUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            {linkProva(tema) && (
+              <a href={linkProva(tema)} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
                 <FileText className="h-4 w-4" /> Prova oficial com os textos <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
@@ -209,7 +209,7 @@ function Editor({ tema, texto, setTexto, pendente, temResultado, onEnviar, erro 
       </div>
       <Textarea id="texto-redacao" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva aqui sua redação completa…" className="mt-4 min-h-80 resize-y leading-7" maxLength={25_000} disabled={pendente} />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">Escreva pelo menos 80 caracteres. A correção leva até 15 segundos.</p>
+        <p className="text-xs text-muted-foreground">Escreva pelo menos 80 caracteres. A correção leva até 35 segundos.</p>
         <Button disabled={caracteres < 80 || pendente} onClick={onEnviar}>
           {pendente ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
           {pendente ? "Corrigindo sua redação…" : temResultado ? "Corrigir novamente" : "Corrigir com IA"}
@@ -232,8 +232,12 @@ function CarregandoCorrecao() {
 
 function ResultadoCorrecao({ resultado }: { resultado: CorrecaoRedacao }) {
   const regras = CRITERIOS[resultado.banca];
+  const [montado, setMontado] = useState(false);
+  const secaoRef = useRef<HTMLElement>(null);
+  useEffect(() => { secaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
+  useEffect(() => { const id = requestAnimationFrame(() => setMontado(true)); return () => cancelAnimationFrame(id); }, []);
   return (
-    <section className="transicao-conteudo mt-6 space-y-6" aria-labelledby="titulo-resultado">
+    <section ref={secaoRef} className="transicao-conteudo mt-6 space-y-6" aria-labelledby="titulo-resultado">
       <div className="rounded-2xl border border-border bg-surface p-6">
         <div className="flex items-center gap-2 text-sm font-semibold text-forest"><BookOpenCheck className="h-5 w-5" /> Correção pelos critérios da banca {resultado.banca}</div>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
@@ -245,21 +249,21 @@ function ResultadoCorrecao({ resultado }: { resultado: CorrecaoRedacao }) {
             {resultado.total}<span className="text-base font-medium text-muted-foreground"> / {resultado.escalaTotal}</span>
           </p>
         </div>
-        <div className="mt-5 space-y-4">
+        <div className="lista-escalonada mt-5 space-y-4">
           {resultado.criterios.map((c) => (
             <article key={c.nome} className="rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">{c.nome}</h3>
                 <span className="rounded-full bg-soft-blue px-3 py-1 text-sm font-bold text-deep-blue">{c.nota}/{c.max}</span>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full bg-forest" style={{ width: `${(c.nota / c.max) * 100}%` }} /></div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="barra-nota h-full rounded-full bg-forest" style={{ width: montado ? `${(c.nota / c.max) * 100}%` : "0%" }} /></div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{c.analise}</p>
             </article>
           ))}
         </div>
         <p className="mt-4 text-xs text-muted-foreground">{regras.regrasZero}</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="lista-escalonada grid gap-4 md:grid-cols-3">
         <FeedbackLista titulo="O que você acertou" itens={resultado.pontosFortes} />
         <FeedbackLista titulo="Pontos a melhorar" itens={resultado.pontosMelhorar} />
         <FeedbackLista titulo="Próximos passos" itens={resultado.proximosPassos} />
