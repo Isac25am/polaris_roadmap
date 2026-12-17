@@ -199,3 +199,22 @@ details[open] > :not(summary) { animation: conteudo-entrar 220ms ease-out both; 
   .lista-escalonada > *, details[open] > :not(summary) { animation: none; }
   .barra-nota { transition: none; }
 }
+
+/* Troca de página: a antiga some depressa e a nova sobe suavemente; o menu fica parado. */
+@keyframes pagina-sair {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes pagina-chegar {
+  from { opacity: 0; transform: translateY(16px); }
+}
+::view-transition-old(root) { animation: pagina-sair 140ms ease-in both; }
+::view-transition-new(root) { animation: pagina-chegar 320ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both; }
+.cabecalho-fixo { view-transition-name: cabecalho; }
+/* Reserva para navegadores sem View Transitions. */
+@supports not (view-transition-name: none) {
+  .pagina-entrar { animation: pagina-chegar 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .pagina-entrar { animation: none; }
+}

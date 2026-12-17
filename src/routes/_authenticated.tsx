@@ -30,7 +30,7 @@ function AuthLayout() {
   return (
     <div className="min-h-screen bg-background">
       {!isOnboarding && (
-        <header className="border-b border-border-subtle bg-surface">
+        <header className="cabecalho-fixo border-b border-border-subtle bg-surface">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
             <Link to="/dashboard" className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-gradient-to-br from-deep-blue to-forest" />
@@ -54,7 +54,7 @@ function AuthLayout() {
           </div>
         </header>
       )}
-      <div key={location.pathname} className="transicao-conteudo">
+      <div key={location.pathname} className="pagina-entrar">
         <Outlet />
       </div>
     </div>
