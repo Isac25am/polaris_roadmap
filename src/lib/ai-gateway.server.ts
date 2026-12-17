@@ -18,6 +18,8 @@ const FRACAO_ATRASO_RESERVA = 0.3;
 
 export interface OpcoesIA {
   limiteMs?: number;
+  /** Ordem dos modelos, quando a padrão não serve. */
+  modelos?: string[];
   /** Lança erro se a resposta não servir; isso conta como falha e gera nova tentativa. */
   validar?: (r: Resultado) => void;
 }
@@ -52,7 +54,7 @@ type Resultado = Awaited<ReturnType<typeof generateText>>;
 async function gerar(args: GenArgs, opcoes: OpcoesIA = {}): Promise<Resultado> {
   const limiteMs = opcoes.limiteMs ?? LIMITE_IA_MS;
   const gemini = getGemini();
-  const fila = [
+  const fila = opcoes.modelos ?? [
     PRIMARY_MODEL,
     FALLBACK_MODEL,
     RESERVA_MODEL,

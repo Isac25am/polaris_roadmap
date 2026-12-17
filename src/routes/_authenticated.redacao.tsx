@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { contarTexto, MINIMOS } from "@/lib/contagem";
 import { corrigirRedacao } from "@/lib/redacao.functions";
 import {
   CRITERIOS,
@@ -199,6 +200,38 @@ function Proposta({ tema, aberta }: { tema: TemaRedacao; aberta: boolean }) {
   );
 }
 
+const ROTULOS = {
+  caracteres: "Caracteres",
+  palavras: "Palavras",
+  paragrafos: "Parágrafos",
+  frases: "Frases",
+} as const;
+
+/** Vermelho até atingir o mínimo, verde a partir dele. Fica visível enquanto o aluno rola a tela. */
+function Contador({ contagem }: { contagem: ReturnType<typeof contarTexto> }) {
+  return (
+    <dl className="sticky top-0 z-10 mt-4 grid grid-cols-2 gap-2 bg-surface py-2 sm:grid-cols-4">
+      {(Object.keys(ROTULOS) as Array<keyof typeof ROTULOS>).map((k) => {
+        const ok = contagem[k] >= MINIMOS[k];
+        return (
+          <div
+            key={k}
+            className={`rounded-lg border px-3 py-2 ${ok ? "border-green-700 text-green-700" : "border-red-600 text-red-600"}`}
+          >
+            <dt className="text-xs font-medium">{ROTULOS[k]}</dt>
+            <dd className="text-lg font-bold">
+              {contagem[k]}
+              <span className="ml-1 text-xs font-normal">
+                {ok ? "✓ mínimo atingido" : `/ mín. ${MINIMOS[k]}`}
+              </span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 function Editor({
   tema,
   texto,
@@ -216,8 +249,8 @@ function Editor({
   onEnviar: () => void;
   erro: boolean;
 }) {
-  const caracteres = texto.trim().length;
-  const palavras = texto.trim() ? texto.trim().split(/\s+/).length : 0;
+  const contagem = contarTexto(texto);
+  const caracteres = contagem.caracteres;
   return (
     <section
       className="mt-6 rounded-2xl border border-border bg-surface p-6"
@@ -232,10 +265,8 @@ function Editor({
             O texto e o resultado ficam somente nesta tela e são apagados ao sair ou atualizar.
           </p>
         </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {palavras} palavras · {caracteres} caracteres
-        </p>
       </div>
+      <Contador contagem={contagem} />
       <Textarea
         id="texto-redacao"
         value={texto}
@@ -243,7 +274,6 @@ function Editor({
         placeholder="Escreva aqui sua redação completa…"
         className="mt-4 min-h-80 resize-y leading-7"
         maxLength={25_000}
-        disabled={pendente}
       />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">

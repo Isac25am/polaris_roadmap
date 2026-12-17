@@ -10,13 +10,29 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
-  Sparkles, Clock, ChevronRight, BookOpen, Brain, Target, CalendarCheck,
-  Repeat, CalendarDays, AlertTriangle, LoaderCircle,
+  Sparkles,
+  Clock,
+  ChevronRight,
+  BookOpen,
+  Brain,
+  Target,
+  CalendarCheck,
+  Repeat,
+  CalendarDays,
+  AlertTriangle,
+  LoaderCircle,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -37,7 +53,8 @@ type Block = {
 };
 
 function todayIsoStr() {
-  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
   return d.toISOString().slice(0, 10);
 }
 
@@ -57,7 +74,13 @@ function Dashboard() {
 
   // Falha ou lentidão aqui NÃO pode virar "sem cronograma": isso levava o aluno a clicar em
   // "Gerar" e apagar o plano existente. O erro é mostrado como erro, com opção de tentar de novo.
-  const { data: q, isLoading: lq, isError: qErro, isFetching: qBuscando, refetch: refazerFila } = useQuery({
+  const {
+    data: q,
+    isLoading: lq,
+    isError: qErro,
+    isFetching: qBuscando,
+    refetch: refazerFila,
+  } = useQuery({
     queryKey: ["cycle"],
     queryFn: () => fetchQueue(),
     staleTime: 30_000,
@@ -72,7 +95,11 @@ function Dashboard() {
   async function gerar() {
     setGenerating(true);
     try {
-      const r = await gen();
+      // Uma segunda tentativa automática cobre quedas rápidas de conexão.
+      const r = await gen().catch(async () => {
+        await new Promise((ok) => setTimeout(ok, 2000));
+        return gen();
+      });
       toast.success(`Cronograma de ${r.dias} dias pronto!`);
     } catch (e) {
       toast.error("Não consegui gerar o cronograma agora. Tente novamente em instantes.");
@@ -100,14 +127,17 @@ function Dashboard() {
   const hojeFeitos = hoje.filter((b) => b.concluido).length;
   const hojeProg = hoje.length ? Math.round((hojeFeitos / hoje.length) * 100) : 0;
   const hojePorMateria = hoje.reduce<Record<string, number>>((acc, b) => {
-    acc[b.materia] = (acc[b.materia] ?? 0) + b.duracao_min; return acc;
+    acc[b.materia] = (acc[b.materia] ?? 0) + b.duracao_min;
+    return acc;
   }, {});
 
   async function onToggle(b: Block, v: boolean) {
     const r = await toggleDone({ data: { blockId: b.id, concluido: v } });
     qc.invalidateQueries({ queryKey: ["cycle"] });
     if (v && r?.revisaoAgendada) {
-      toast.success(`Revisão ${r.revisaoAgendada.passada}ª agendada para ${formatDate(r.revisaoAgendada.disponivelEm)}.`);
+      toast.success(
+        `Revisão ${r.revisaoAgendada.passada}ª agendada para ${formatDate(r.revisaoAgendada.disponivelEm)}.`,
+      );
     }
   }
 
@@ -127,7 +157,8 @@ function Dashboard() {
           <div className="rounded-xl border border-border bg-gradient-to-br from-deep-blue/10 to-forest/10 px-5 py-3 text-right">
             <p className="text-xs text-muted-foreground">{proxima.nome}</p>
             <p className="text-3xl font-bold text-deep-blue leading-none">
-              {proxima.diasRestantes}<span className="text-base font-medium text-muted-foreground"> dias</span>
+              {proxima.diasRestantes}
+              <span className="text-base font-medium text-muted-foreground"> dias</span>
             </p>
             {!proxima.dataConfirmada && (
               <p className="mt-1 text-[10px] text-muted-foreground">data prevista</p>
@@ -141,7 +172,9 @@ function Dashboard() {
           <Sparkles className="mx-auto h-10 w-10 text-forest" />
           <h2 className="mt-4 text-xl font-bold">Vamos montar seu cronograma completo</h2>
           <p className="mt-2 text-muted-foreground max-w-md mx-auto">
-            A IA vai criar um plano dia a dia ({vestibulares.map((v) => getVestibular(v)?.nome ?? v).join(", ") || "—"}) com priorização inteligente até sua prova.
+            A IA vai criar um plano dia a dia (
+            {vestibulares.map((v) => getVestibular(v)?.nome ?? v).join(", ") || "—"}) com
+            priorização inteligente até sua prova.
           </p>
           <Button onClick={gerar} disabled={generating} size="lg" className="mt-6">
             {generating ? "Gerando..." : "Gerar cronograma com IA"}
@@ -157,8 +190,8 @@ function Dashboard() {
                 <Repeat className="h-5 w-5 text-warm-amber" /> Revisões de hoje
               </h2>
               <p className="mb-4 text-sm text-muted-foreground">
-                {revisoes.length} {revisoes.length > 1 ? "tópicos voltam" : "tópico volta"} hoje para fixar na memória.
-                Tente lembrar antes de reler.
+                {revisoes.length} {revisoes.length > 1 ? "tópicos voltam" : "tópico volta"} hoje
+                para fixar na memória. Tente lembrar antes de reler.
               </p>
               <ul className="space-y-2">
                 {revisoes.map((b, idx) => (
@@ -175,7 +208,8 @@ function Dashboard() {
                   <CalendarDays className="h-5 w-5 text-deep-blue" /> Hoje
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {hoje.length} blocos · {Math.round(hojeMinutos / 60 * 10) / 10}h · {hojeFeitos}/{hoje.length} concluídos
+                  {hoje.length} blocos · {Math.round((hojeMinutos / 60) * 10) / 10}h · {hojeFeitos}/
+                  {hoje.length} concluídos
                 </p>
               </div>
               <AlertDialog>
@@ -189,8 +223,8 @@ function Dashboard() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Regenerar o cronograma?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Os blocos de estudo que você ainda não concluiu serão substituídos por um plano novo.
-                      Blocos já concluídos e revisões agendadas continuam como estão.
+                      Os blocos de estudo que você ainda não concluiu serão substituídos por um
+                      plano novo. Blocos já concluídos e revisões agendadas continuam como estão.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -211,7 +245,10 @@ function Dashboard() {
             {Object.keys(hojePorMateria).length > 0 && (
               <div className="mb-4 flex flex-wrap gap-2">
                 {Object.entries(hojePorMateria).map(([m, min]) => (
-                  <span key={m} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs">
+                  <span
+                    key={m}
+                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs"
+                  >
                     <span className="font-semibold">{m}</span>
                     <span className="text-muted-foreground">{min} min</span>
                   </span>
@@ -253,7 +290,9 @@ function VisaoSemanal({ semana, todayIso }: { semana: Block[]; todayIso: string 
 
   return (
     <section className="mt-8">
-      <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">Visão Semanal</h2>
+      <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
+        Visão Semanal
+      </h2>
       <div className="grid grid-cols-7 gap-1.5">
         {days.map(({ date, iso }) => {
           const blocks = byDay.get(iso) ?? [];
@@ -264,24 +303,26 @@ function VisaoSemanal({ semana, todayIso }: { semana: Block[]; todayIso: string 
             <div
               key={iso}
               className={`rounded-xl border p-2 text-center ${
-                isToday
-                  ? "border-deep-blue bg-soft-blue"
-                  : "border-border bg-surface"
+                isToday ? "border-deep-blue bg-soft-blue" : "border-border bg-surface"
               }`}
             >
-              <p className={`text-[10px] font-bold uppercase tracking-wider ${isToday ? "text-deep-blue" : "text-muted-foreground"}`}>
+              <p
+                className={`text-[10px] font-bold uppercase tracking-wider ${isToday ? "text-deep-blue" : "text-muted-foreground"}`}
+              >
                 {DAY_NAMES[date.getDay()]}
               </p>
-              <p className={`text-xl font-bold leading-tight ${isToday ? "text-deep-blue" : "text-foreground"}`}>
+              <p
+                className={`text-xl font-bold leading-tight ${isToday ? "text-deep-blue" : "text-foreground"}`}
+              >
                 {date.getDate()}
               </p>
               {blocks.length > 0 ? (
                 <>
-                  <p className="mt-1 text-xs font-semibold">{blocks.length} bloco{blocks.length > 1 ? "s" : ""}</p>
+                  <p className="mt-1 text-xs font-semibold">
+                    {blocks.length} bloco{blocks.length > 1 ? "s" : ""}
+                  </p>
                   <p className="text-[10px] text-muted-foreground">{minutos}min</p>
-                  {done > 0 && (
-                    <p className="text-[10px] font-semibold text-forest">{done}✓</p>
-                  )}
+                  {done > 0 && <p className="text-[10px] font-semibold text-forest">{done}✓</p>}
                 </>
               ) : (
                 <p className="mt-1 text-[10px] text-muted-foreground">—</p>
@@ -294,12 +335,22 @@ function VisaoSemanal({ semana, todayIso }: { semana: Block[]; todayIso: string 
   );
 }
 
-function BlockRow({ block: b, idx, onToggle }: { block: Block; idx: number; onToggle: (b: Block, v: boolean) => void }) {
+function BlockRow({
+  block: b,
+  idx,
+  onToggle,
+}: {
+  block: Block;
+  idx: number;
+  onToggle: (b: Block, v: boolean) => void;
+}) {
   return (
     <li className="group rounded-xl border border-border bg-surface p-4 hover:border-deep-blue/40">
       <div className="flex items-start gap-4">
         <div className="flex flex-col items-center pt-1">
-          <span className="text-xs font-bold text-muted-foreground">{String(idx + 1).padStart(2, "0")}</span>
+          <span className="text-xs font-bold text-muted-foreground">
+            {String(idx + 1).padStart(2, "0")}
+          </span>
           <Checkbox
             checked={b.concluido}
             onCheckedChange={(v) => onToggle(b, !!v)}
@@ -319,9 +370,17 @@ function BlockRow({ block: b, idx, onToggle }: { block: Block; idx: number; onTo
             )}
             <span className="text-xs text-muted-foreground">{b.materia}</span>
           </div>
-          <p className={`mt-1 font-semibold ${b.concluido ? "line-through text-muted-foreground" : "text-foreground"}`}>{b.topico}</p>
-          {b.descricao && <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{b.descricao}</p>}
-          <p className="mt-1 text-xs text-muted-foreground"><Clock className="inline h-3 w-3" /> {b.duracao_min} min</p>
+          <p
+            className={`mt-1 font-semibold ${b.concluido ? "line-through text-muted-foreground" : "text-foreground"}`}
+          >
+            {b.topico}
+          </p>
+          {b.descricao && (
+            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{b.descricao}</p>
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
+            <Clock className="inline h-3 w-3" /> {b.duracao_min} min
+          </p>
         </Link>
         <ChevronRight className="h-5 w-5 text-muted-foreground self-center opacity-0 group-hover:opacity-100" />
       </div>
@@ -341,7 +400,8 @@ function ErroCarregamento({ onRetry, tentando }: { onRetry: () => void; tentando
         <AlertTriangle className="mx-auto h-10 w-10 text-warm-amber" />
         <h2 className="mt-4 text-xl font-bold">Não consegui carregar seu cronograma</h2>
         <p className="mt-2 text-muted-foreground max-w-md mx-auto">
-          Foi só um problema ao buscar os dados: nada do seu cronograma foi apagado. Tente de novo em alguns segundos.
+          Foi só um problema ao buscar os dados: nada do seu cronograma foi apagado. Tente de novo
+          em alguns segundos.
         </p>
         <Button onClick={onRetry} disabled={tentando} size="lg" className="mt-6">
           {tentando ? "Tentando..." : "Tentar de novo"}
@@ -365,7 +425,9 @@ function DashboardSkeleton() {
       <div className="mt-8">
         <Skeleton className="h-4 w-24 mb-3" />
         <div className="grid grid-cols-7 gap-1.5">
-          {Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
         </div>
       </div>
       <div className="mt-8 space-y-2">
@@ -373,7 +435,9 @@ function DashboardSkeleton() {
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-8 w-28 rounded-lg" />
         </div>
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[88px] rounded-xl" />)}
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-[88px] rounded-xl" />
+        ))}
       </div>
     </main>
   );
@@ -381,12 +445,17 @@ function DashboardSkeleton() {
 
 function GeneratingOverlay() {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm" role="status" aria-live="polite">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-sm"
+      role="status"
+      aria-live="polite"
+    >
       <div className="transicao-conteudo mx-6 w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-2xl">
         <LoaderCircle className="mx-auto h-8 w-8 animate-spin text-forest" />
         <h2 className="mt-4 text-lg font-bold tracking-tight">Montando seu plano</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Analisando seu perfil, priorizando temas e distribuindo os estudos. Você poderá revisar tudo ao final.
+          Analisando seu perfil, priorizando temas e distribuindo os estudos. Você poderá revisar
+          tudo ao final.
         </p>
         <div className="mt-6 space-y-2" aria-hidden="true">
           <Skeleton className="h-3 w-full" />
