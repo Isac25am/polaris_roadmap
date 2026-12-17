@@ -6,16 +6,20 @@ import { generateText } from "ai";
 // O caminho normal prioriza latência; o Hydrogen assume quando o Flash falha ou demora.
 export const PRIMARY_MODEL = "gemini-3.8-flash";
 export const FALLBACK_MODEL = "gemini-4-hydrogen";
+/** Terceira reserva, com cota separada: cobre limite de uso ou instabilidade dos outros dois. */
+export const RESERVA_MODEL = "gemini-flash-lite-latest";
 
 /** Tempo máximo TOTAL (todas as tentativas somadas) de qualquer geração de IA. */
 export const LIMITE_IA_MS = 15_000;
-/** Limite maior, usado SOMENTE pela Redação (correção e textos de apoio). */
-export const LIMITE_REDACAO_MS = 35_000;
-/** Se o modelo rápido ainda não respondeu em 40% do limite, a reserva começa em paralelo. */
-const FRACAO_ATRASO_RESERVA = 0.4;
+/** Limite maior, usado SOMENTE pela correção de Redação, para caber novas tentativas. */
+export const LIMITE_REDACAO_MS = 50_000;
+/** Sem resposta em 30% do limite, a próxima tentativa começa em paralelo. */
+const FRACAO_ATRASO_RESERVA = 0.3;
 
 export interface OpcoesIA {
   limiteMs?: number;
+  /** Lança erro se a resposta não servir; isso conta como falha e gera nova tentativa. */
+  validar?: (r: Resultado) => void;
 }
 
 /** Erro com mensagem segura para o aluno; nunca carrega detalhes técnicos. */
@@ -41,18 +45,26 @@ type GenArgs = Omit<Parameters<typeof generateText>[0], "model" | "abortSignal">
 type Resultado = Awaited<ReturnType<typeof generateText>>;
 
 /**
- * Gera com limite rígido de 15 s: Flash primeiro; se falhar ou passar de 6 s,
- * o Hydrogen começa em paralelo. O primeiro que terminar vence e o outro é cancelado.
+ * Gera com limite rígido de tempo e várias tentativas: cada falha (erro, cota ou
+ * resposta inválida) dispara a próxima; demora dispara uma em paralelo.
+ * A primeira resposta válida vence e as demais são canceladas.
  */
 async function gerar(args: GenArgs, opcoes: OpcoesIA = {}): Promise<Resultado> {
   const limiteMs = opcoes.limiteMs ?? LIMITE_IA_MS;
   const gemini = getGemini();
-  const modelos = [PRIMARY_MODEL, FALLBACK_MODEL];
-  const controles = modelos.map(() => new AbortController());
-  const iniciados = [false, false];
+  const fila = [
+    PRIMARY_MODEL,
+    FALLBACK_MODEL,
+    RESERVA_MODEL,
+    PRIMARY_MODEL,
+    RESERVA_MODEL,
+    FALLBACK_MODEL,
+  ];
+  const controles: AbortController[] = [];
 
   return new Promise<Resultado>((resolve, reject) => {
     let encerrado = false;
+    let proxima = 0;
     let falhas = 0;
     let atraso: ReturnType<typeof setTimeout> | undefined;
 
@@ -65,30 +77,44 @@ async function gerar(args: GenArgs, opcoes: OpcoesIA = {}): Promise<Resultado> {
       acao();
     };
 
-    const iniciar = (i: number) => {
-      if (iniciados[i] || encerrado) return;
-      iniciados[i] = true;
+    const agendar = (ms: number) => {
+      clearTimeout(atraso);
+      atraso = setTimeout(iniciar, ms);
+    };
+
+    const iniciar = () => {
+      if (encerrado || proxima >= fila.length) return;
+      const modelo = fila[proxima++]!;
+      const controle = new AbortController();
+      controles.push(controle);
+      agendar(limiteMs * FRACAO_ATRASO_RESERVA);
       generateText({
         maxOutputTokens: 3000,
         ...args,
-        model: gemini(modelos[i]!),
+        model: gemini(modelo),
         maxRetries: 0,
-        abortSignal: controles[i]!.signal,
-      } as Parameters<typeof generateText>[0]).then(
-        (r) => encerrar(() => resolve(r)),
-        (err) => {
+        abortSignal: controle.signal,
+      } as Parameters<typeof generateText>[0])
+        .then((r) => {
+          opcoes.validar?.(r);
+          encerrar(() => resolve(r));
+        })
+        .catch((err) => {
           if (encerrado) return;
-          console.warn(`Falha no modelo ${modelos[i]}:`, err);
+          console.warn(`Falha no modelo ${modelo}:`, err);
           falhas++;
-          if (i === 0) iniciar(1);
-          if (falhas >= modelos.length) encerrar(() => reject(new ErroIA("Não consegui gerar o conteúdo agora. Tente novamente.")));
-        },
-      );
+          if (falhas >= fila.length)
+            encerrar(() =>
+              reject(new ErroIA("Não consegui gerar o conteúdo agora. Tente novamente.")),
+            );
+          // A primeira reserva é imediata; depois há uma pausa crescente (cota por minuto).
+          else if (falhas === 1) iniciar();
+          else agendar((falhas - 1) * 1000);
+        });
     };
 
     const limite = setTimeout(() => encerrar(() => reject(new ErroIA())), limiteMs);
-    atraso = setTimeout(() => iniciar(1), limiteMs * FRACAO_ATRASO_RESERVA);
-    iniciar(0);
+    iniciar();
   });
 }
 
