@@ -24,7 +24,7 @@ function Landing() {
       <header className="border-b border-border-subtle">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-full bg-gradient-to-br from-deep-blue to-forest" />
+            <img src="/logo-icone.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
             <span className="text-lg font-bold tracking-tight">Polaris Roadmap</span>
           </div>
           <nav className="flex items-center gap-3">

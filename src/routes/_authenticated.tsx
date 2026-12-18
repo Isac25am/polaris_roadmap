@@ -40,7 +40,7 @@ function AuthLayout() {
         <header className="cabecalho-fixo border-b border-border-subtle bg-surface">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
             <Link to="/dashboard" className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-full bg-gradient-to-br from-deep-blue to-forest" />
+              <img src="/logo-icone.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
               <span className="text-lg font-bold tracking-tight">Polaris Roadmap</span>
             </Link>
             <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
