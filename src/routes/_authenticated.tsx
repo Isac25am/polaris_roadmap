@@ -1,4 +1,11 @@
-import { createFileRoute, Outlet, redirect, useNavigate, Link, useLocation } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useNavigate,
+  Link,
+  useLocation,
+} from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -37,19 +44,37 @@ function AuthLayout() {
               <span className="text-lg font-bold tracking-tight">Polaris Roadmap</span>
             </Link>
             <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-              <Link to="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+              <Link
+                to="/dashboard"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-sm font-medium text-foreground" }}
+              >
                 Cronograma
               </Link>
-              <Link to="/redacao" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+              <Link
+                to="/redacao"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-sm font-medium text-foreground" }}
+              >
                 Redação
               </Link>
-              <Link to="/progresso" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+              <Link
+                to="/progresso"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-sm font-medium text-foreground" }}
+              >
                 Progresso
               </Link>
-              <Link to="/conta" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
-                Minha conta
+              <Link
+                to="/conta"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-sm font-medium text-foreground" }}
+              >
+                Meu perfil
               </Link>
-              <Button variant="ghost" size="sm" onClick={sair}>Sair</Button>
+              <Button variant="ghost" size="sm" onClick={sair}>
+                Sair
+              </Button>
             </nav>
           </div>
         </header>

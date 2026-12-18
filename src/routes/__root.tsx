@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { PreferenciasGlobais } from "../components/preferencias-globais";
 import { AuthProvider } from "../lib/auth-context";
 import { supabase } from "../integrations/supabase/client";
 import { Toaster } from "../components/ui/sonner";
@@ -48,15 +49,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Algo deu errado
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Algo deu errado</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Tente novamente ou volte para a página inicial.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => { router.invalidate(); reset(); }}
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Tentar novamente
@@ -79,9 +81,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Polaris Roadmap — Sua aprovação no ENEM e UERJ começa aqui" },
-      { name: "description", content: "Plataforma educacional gratuita com IA para preparar alunos de escola pública para o ENEM e a UERJ." },
+      {
+        name: "description",
+        content:
+          "Plataforma educacional gratuita com IA para preparar alunos de escola pública para o ENEM e a UERJ.",
+      },
       { property: "og:title", content: "Polaris Roadmap" },
-      { property: "og:description", content: "Preparação com IA para o ENEM e a UERJ, gratuita e personalizada." },
+      {
+        property: "og:description",
+        content: "Preparação com IA para o ENEM e a UERJ, gratuita e personalizada.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -111,8 +120,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
@@ -121,6 +132,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <PreferenciasGlobais />
         <Outlet />
         <Toaster />
       </AuthProvider>

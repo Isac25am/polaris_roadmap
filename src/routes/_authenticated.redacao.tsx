@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { contarTexto, MINIMOS } from "@/lib/contagem";
+import { registrarRedacao } from "@/lib/preferencias";
 import { corrigirRedacao } from "@/lib/redacao.functions";
 import {
   CRITERIOS,
@@ -56,7 +57,10 @@ function Redacao() {
     // Se a conexão cair ou a IA falhar, tenta de novo sozinho antes de avisar o aluno.
     retry: 2,
     retryDelay: (tentativa) => 2000 * (tentativa + 1),
-    onSuccess: setResultado,
+    onSuccess: (r) => {
+      setResultado(r);
+      void registrarRedacao(r.total);
+    },
     onError: (e) =>
       toast.error(
         e instanceof Error && e.message && e.message.length < 140
